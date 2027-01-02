@@ -1826,6 +1826,13 @@ function esc(s) {
   return String(s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
 }
 function two(n) { return n < 10 ? '0' + n : String(n); }
+function josa(word, withB, without) {
+  var s = String(word);
+  if (!s) return without;
+  var c = s.charCodeAt(s.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return without;
+  return ((c - 0xAC00) % 28) !== 0 ? withB : without;
+}
 function mainHidden(b) { var hs = A.HIDDEN[b]; return hs[hs.length - 1]; }
 
 /* ---------- 12운성 ---------- */
@@ -1928,7 +1935,7 @@ function intensity27(chart, d, cat) {
     if (gA === '인성') raw += 1; else if (gA === '비겁') raw += 0.5; else if (gA === '관성') raw -= 0.5;
     if (gB === '인성') raw += 0.5;
   }
-  return { label: raw >= 4 ? '강함' : raw >= 3 ? '보통' : '챙겨 볼 시기', cls: raw >= 4 ? 'strong' : raw >= 3 ? 'normal' : 'care' };
+  return { label: raw >= 4 ? '강함' : raw >= 3 ? '보통' : '신경 쓸 시기', cls: raw >= 4 ? 'strong' : raw >= 3 ? 'normal' : 'care' };
 }
 
 function derive27(chart) {
@@ -1973,7 +1980,7 @@ function renderCover(chart, d, name, topic, months) {
     '<h2 class="cover-name">' + title + '</h2>' +
     '<p class="cover-sub">' + sub + '</p>' +
     '<div class="cover-badges">' +
-      '<span class="eb"><span class="dot" style="background:var(--' + elName(de) + ')"></span>일간 ' + A.STEMS[ds] + A.ELEM_KO[de] + ' · ' + A.ELEM_KO[de] + '(' + C.ELEM[de].han + ')</span>' +
+      '<span class="eb"><span class="dot" style="background:var(--' + elName(de) + ')"></span>일간 ' + A.STEMS[ds] + A.ELEM_KO[de] + '(' + C.ELEM[de].han + ')</span>' +
       '<span class="eb">' + st.label + ' · ' + esc(st.short) + '</span>' +
       '<span class="eb">가장 강한 기운 ' + A.ELEM_KO[chart.excessE] + '(' + C.ELEM[chart.excessE].han + ')</span>' +
     '</div>' +
@@ -2122,8 +2129,8 @@ function renderS2(chart, d) {
     '<h3 class="sub">십신 다섯 기운의 두께</h3>' +
     '<div class="bars">' + gbars + '</div>' +
     '<div class="two" style="margin-top:8px;">' +
-      '<div class="box"><h4>가장 두꺼운 기운 · ' + sg + '</h4><p>' + esc(C.GROUP[sg].asset) + '. ' + esc(C.GROUP[sg].work) + '</p></div>' +
-      '<div class="box"><h4>가장 얇은 기운 · ' + wg + '</h4><p>' + esc(C.GROUP[wg].lack) + ' ' + esc(C.GROUP[wg].relation) + '</p></div>' +
+      '<div class="box"><h4>가장 두꺼운 기운 · ' + sg + '</h4><p>' + esc(C.GROUP[sg].work) + '</p><p class="muted" style="margin-top:6px;">강점: ' + esc(C.GROUP[sg].asset) + '</p></div>' +
+      '<div class="box"><h4>가장 얇은 기운 · ' + wg + '</h4><p>' + esc(C.GROUP[wg].lack) + '</p><p class="muted" style="margin-top:6px;">관계에서는 ' + esc(C.GROUP[wg].relation) + '</p></div>' +
     '</div>' +
   '</section>';
   return html;
@@ -2156,9 +2163,9 @@ function renderS3(chart, d) {
     '<h3 class="sub">사람 앞에서 지치는 포인트</h3>' + bullets(sm.drain.map(esc)) +
     '<div class="note-card"><h4>주의할 패턴</h4><p>' + esc(sm.pattern) + '</p></div>' +
 
-    '<h3 class="sub">태어난 계절이 더한 기질 — ' + esc(mo.title) + '</h3>' +
-    '<p>' + esc(mo.body) + '</p>' +
-    '<p><strong>' + esc(D.MONTH_GOD[mgod]) + '</strong></p>' +
+    '<h3 class="sub">태어난 계절이 더한 기질</h3>' +
+    '<div class="note-card"><h4>' + esc(mo.title) + '</h4><p>' + esc(mo.body) + '</p></div>' +
+    '<p style="margin-top:9px;"><strong>' + esc(D.MONTH_GOD[mgod]) + '</strong></p>' +
     '<p class="muted">' + esc(dueng.txt) + '.</p>' +
     '<div class="note-card"><h4>잘 맞는 환경</h4><p>' + esc(mo.env) + '</p></div>' +
 
@@ -2180,14 +2187,21 @@ function renderS4(chart, d, months) {
   var sg = chart.strongGroup;
   var love = intensity27(chart, d, 'love');
 
-  var loveMonths = [];
+  var loveGod = chart.input.gender === 'm' ? '재성' : chart.input.gender === 'f' ? '관성' : '관성';
+  var loveHits = [];
   months.forEach(function (x) {
     var ga = A.tgGroup(x.gg), gb = A.tgGroup(x.gb);
-    if (ga === '관성' || gb === '관성' || ga === '재성' || gb === '재성') loveMonths.push(x.m);
+    if (ga === loveGod || gb === loveGod) loveHits.push(x);
   });
+  if (loveHits.length > 6) {
+    loveHits = loveHits.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 4).sort(function (a, b) { return a.m - b.m; });
+  }
+  var loveMonths = loveHits.map(function (x) { return x.m; });
   var lmTxt = loveMonths.length
     ? '2027년에는 ' + loveMonths.join('·') + '월에 인연의 기운이 상대적으로 잘 움직여요. 이 달들에 새로운 자리나 사람을 만나는 약속이 생기면 가볍게라도 나가 보세요.'
     : '2027년은 새로운 인연보다 이미 있는 관계를 다지는 쪽에 기운이 실려요. 억지로 자리를 넓히기보다 가까운 사람과의 시간을 챙겨 보세요.';
+  var loveLine = love.label === '강함' ? '올해는 인연의 기운이 강한 편이에요.' : love.label === '보통' ? '올해는 인연의 기운이 보통 정도로 흐르는 편이에요.' : '올해는 인연보다 내 자리를 다지는 쪽에 기운이 실려요.';
+  var loveGodTxt = chart.input.gender === 'm' ? '남성 기준으로는 재성(관계를 현실로 이어 주는 기운)' : chart.input.gender === 'f' ? '여성 기준으로는 관성(관계에 이름을 붙이는 기운)' : '성별을 고르지 않아 관성·재성 모두 넓게 보았어요';
   var relDay = D.REL27[db];
   var relTxt = '';
   if (relDay.type === '육합(六合)' || relDay.type === '삼합(三合)') relTxt = '일지와 2027년 未가 ' + relDay.type + '을 이뤄 사람 사이의 인연이 붙기 좋은 해예요.';
@@ -2216,7 +2230,7 @@ function renderS4(chart, d, months) {
     '</div>' +
 
     '<h3 class="sub">2027년 인연의 흐름</h3>' +
-    '<p>2027년 연애운은 <strong>' + love.label + '</strong> 편이에요. ' + esc(lmTxt) + '</p>' +
+    '<p>' + esc(loveLine) + ' (' + esc(loveGodTxt) + ') ' + esc(lmTxt) + '</p>' +
     (relTxt ? '<p>' + esc(relTxt) + '</p>' : '') +
   '</section>';
   return html;
@@ -2284,7 +2298,7 @@ function renderS6(chart, d, months) {
     var best = qm[0], care = qm[0];
     qm.forEach(function (x) { if (x.score > best.score) best = x; if (x.score < care.score) care = x; });
     var qd = D.QUARTERS[q];
-    var qtxt = best.m + '월(' + C.TG[best.gg].monthKey + ')에 힘이 가장 실리고, ' + care.m + '월(' + C.TG[care.gg].monthKey + ')은 한 박자 쉬어 갈 달이에요. ' + C.TG[best.gg].do + ' 쪽에 힘을 주세요.';
+    var qtxt = best.m + '월(' + C.TG[best.gg].monthKey + ')에 힘이 가장 실리고, ' + care.m + '월(' + C.TG[care.gg].monthKey + ')은 한 박자 쉬어 갈 만해요. 이 분기는 ‘' + C.TG[best.gg].do + '’에 힘을 주세요.';
     qHtml += '<div class="qcard"><p class="qt">' + qd.label + ' · ' + qd.theme + '</p><h4 class="qh">' + qd.line + '</h4><p>' + esc(qtxt) + '</p></div>';
   }
 
@@ -2293,7 +2307,7 @@ function renderS6(chart, d, months) {
     var ti = tierOf(x.score);
     var kwMain = C.TG[x.gg].monthKey;
     var kwBranch = C.TG[x.gb].monthKey;
-    var line = C.TG_MONTH_TIP[x.gg] + (x.gb !== x.gg ? ' 안으로는 ' + kwBranch + '의 기운이 함께 돌아요.' : ' 겉과 속이 같은 결로 흘러요.');
+    var line = C.TG_MONTH_TIP[x.gg] + '. ' + (x.gb !== x.gg ? '안으로는 ' + kwBranch + '의 기운이 함께 돌아요.' : '겉과 속이 같은 결로 흘러요.');
     var tags = '<span class="mtag">' + kwMain + '</span>' + (x.gb !== x.gg ? '<span class="mtag">' + kwBranch + ' 결</span>' : '');
     mHtml += '<div class="mrow' + (ti.c === 't-strong' ? ' top' : ti.c === 't-care' ? ' care' : '') + '">' +
       '<div class="mhead"><span class="mnum">' + x.m + '월</span><span class="mgan">' + A.STEMS[x.mg.stem] + A.BRANCHES[x.mg.branch] + '월</span>' +
@@ -2408,7 +2422,7 @@ function renderS8(chart, d) {
     secHead('08', '솔직 총평 & 베타 피드백', '지금까지의 풀이를 한 번에 정리하고, 시험판 의견을 부탁드려요') +
     '<p class="verdict">' + esc(sm.final) + '</p>' +
     '<p>타고난 일주는 <strong>' + A.STEMS[chart.dayStem] + A.BRANCHES[chart.dayBranch] + '</strong> — ' + esc(d.aliasMain) + '. ' + esc(d.aliasSub) + (d.aliasSub && d.aliasSub.slice(-1) !== '.' ? '.' : '') + '</p>' +
-    '<p>기운은 <strong>' + st.label + '</strong>(' + esc(st.short) + ')이고, 가장 두꺼운 기운은 <strong>' + sg + '</strong> — ' + esc(C.GROUP[sg].asset) + '. 반대로 가장 얇은 기운은 ' + wg + '라서 ' + esc(C.GROUP[wg].lack) + '</p>' +
+    '<p>기운은 <strong>' + st.label + '</strong>(' + esc(st.short) + ')이고, 가장 두꺼운 기운은 <strong>' + sg + '</strong> — ' + esc(C.GROUP[sg].asset) + '. 반대로 가장 얇은 기운은 ' + wg + josa(wg, '이라서', '라서') + ' ' + esc(C.GROUP[wg].lack) + '</p>' +
     '<p>다만 ' + esc(sm.pattern) + ' ' + esc(D.GROUP_CAUTION[sg]) + '</p>' +
     '<p>2027 정미년은 <strong>' + esc(y27.kw) + '</strong> — ' + esc(y27.sum) + '</p>' +
     '<div class="note-card"><h4>한 가지만 바꿔 본다면</h4><p>' + esc(C.TG[d.gGan27].do) + '. 그리고 ' + esc(C.MONEY_DO[sg].avoid) + ' 쪽은 한 박자 늦춰 보세요.</p></div>' +
