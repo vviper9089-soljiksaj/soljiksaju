@@ -448,7 +448,7 @@
 
   <section class="card" aria-label="입력 폼" id="s0">
     <p class="label">이름 · 닉네임 <span class="tag opt">선택</span></p>
-    <input type="text" id="name" maxlength="12" autocomplete="off" placeholder="예: 은채 (비워 두면 이름 없이 풀어요)">
+    <input type="text" id="name" maxlength="12" autocomplete="off" placeholder="예: 민지 (비워 두면 이름 없이 풀어요)">
     <p class="form-hint" style="margin-top:6px;">표지와 제목에 “○○님의 사주 리포트”로 표시돼요.</p>
 
     <p class="label" style="margin-top:16px;">양력 생년월일 <span class="tag">필수</span></p>
@@ -2299,7 +2299,12 @@ function renderS6(chart, d, months) {
     var best = qm[0], care = qm[0];
     qm.forEach(function (x) { if (x.score > best.score) best = x; if (x.score < care.score) care = x; });
     var qd = D.QUARTERS[q];
-    var qtxt = best.m + '월(' + tierOf(best.score).t + ')이 이 분기에서 가장 낫고, ' + care.m + '월(' + tierOf(care.score).t + ')은 상대적으로 잠잠해요. 이 분기는 ‘' + C.TG[best.gg].do + '’에 힘을 주세요.';
+    var qtxt;
+    if (tierOf(best.score).t === tierOf(care.score).t) {
+      qtxt = '이 분기는 세 달 모두 ' + tierOf(best.score).t + (josa(tierOf(best.score).t, '이', '가')) + ' 이어져요. 그중 ' + best.m + '월이 가장 낫고, ' + care.m + '월이 상대적으로 잠잠해요. 이 분기는 ‘' + C.TG[best.gg].do + '’에 힘을 주세요.';
+    } else {
+      qtxt = best.m + '월(' + tierOf(best.score).t + ')이 이 분기에서 가장 낫고, ' + care.m + '월(' + tierOf(care.score).t + ')은 상대적으로 잠잠해요. 이 분기는 ‘' + C.TG[best.gg].do + '’에 힘을 주세요.';
+    }
     qHtml += '<div class="qcard"><p class="qt">' + qd.label + ' · ' + qd.theme + '</p><h4 class="qh">' + qd.line + '</h4><p>' + esc(qtxt) + '</p></div>';
   }
 
