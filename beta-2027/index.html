@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>솔직사주 풀 리포트 · BETA v0.9</title>
+
+<!--
+  ============================================================================
+  솔직사주 풀 리포트 — 베타 테스트판 v0.9 (2027-01-02)
+  경로: /beta-2027/  (기존 루트 / 무료 맛보기 v3.0은 그대로 둡니다)
+
+  [이 페이지의 원칙]
+  · 모든 섹션이 잠금 없이 열려 있어요. 결제·판매 버튼 0건.
+  · 필수 입력은 양력 연·월·일 3개. 이름·시간·성별·관심 주제는 선택.
+  · 계산은 전부 이 브라우저 안에서만 실행 — 서버 전송·저장 0건.
+  · fetch/XHR/form submit 없음, localStorage·sessionStorage·cookie 없음.
+  · URL 쿼리 파라미터로 생년월일을 싣지 않음.
+  · 외부 스크립트·폰트·analytics 없음.
+  · 절기 데이터: 한국천문연구원(KASI) 「24기 입기 시각(1920-2100), 2026-12-17 판」 중 12절 내장.
+  ============================================================================
+-->
+
+<style>
+    :root{
+      --bg:#0b0d14;
+      --bg-soft:#11141f;
+      --bg-card:rgba(243,238,228,0.045);
+      --bg-card2:rgba(243,238,228,0.03);
+      --gold:#d8bc82;
+      --gold-soft:rgba(216,188,130,0.55);
+      --gold-line:rgba(216,188,130,0.26);
+      --gold-faint:rgba(216,188,130,0.14);
+      --off:#f3eee4;
+      --off-dim:rgba(243,238,228,0.82);
+      --off-faint:rgba(243,238,228,0.6);
+      --mok:#9fbf9a;
+      --hwa:#e39a86;
+      --to:#d6b98d;
+      --geum:#e6c98d;
+      --su:#8fb0d0;
+      --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Batang",serif;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;}
+    html{scroll-behavior:smooth;}
+    body{
+      background:var(--bg);
+      color:var(--off);
+      font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,sans-serif;
+      line-height:1.7;
+      letter-spacing:-0.01em;
+      min-height:100vh;
+      position:relative;
+      overflow-x:hidden;
+      -webkit-text-size-adjust:100%;
+      word-break:keep-all;
+      overflow-wrap:anywhere;
+    }
+    /* 달빛 + 별 + 한지 질감 (전부 CSS, 외부 요청 0건) */
+    .sky{
+      position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:
+        radial-gradient(58% 40% at 82% 6%, rgba(243,238,228,0.15) 0%, rgba(216,188,130,0.09) 26%, rgba(11,13,20,0) 62%),
+        radial-gradient(70% 55% at 8% 100%, rgba(216,188,130,0.07) 0%, rgba(11,13,20,0) 70%),
+        var(--bg);
+    }
+    .sky svg{position:absolute;inset:0;width:100%;height:100%;opacity:0.42;}
+    .stars span{position:absolute;border-radius:50%;background:rgba(243,238,228,0.55);box-shadow:0 0 6px rgba(243,238,228,0.35);}
+    .hanji{
+      position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.55;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(243,238,228,0.016) 0px, rgba(243,238,228,0.016) 1px, transparent 1px, transparent 4px),
+        repeating-linear-gradient(90deg, rgba(216,188,130,0.014) 0px, rgba(216,188,130,0.014) 1px, transparent 1px, transparent 6px);
+      mix-blend-mode:screen;
+    }
+    .wrap{position:relative;z-index:1;max-width:780px;margin:0 auto;padding:26px 16px 64px;}
+
+    /* ---------- 상단 브랜드 ---------- */
+    .top{padding:8px 2px 4px;}
+    .badge{
+      display:inline-flex;align-items:center;gap:8px;
+      font-size:12px;letter-spacing:0.16em;color:var(--gold);
+      border:1px solid var(--gold-line);border-radius:999px;
+      padding:6px 14px;background:rgba(11,13,20,0.5);
+    }
+    .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px rgba(216,188,130,0.9);}
+    h1{
+      font-family:var(--serif);font-weight:700;
+      font-size:clamp(28px,7vw,42px);
+      line-height:1.32;margin:16px 0 8px;letter-spacing:-0.02em;
+    }
+    h1 em{font-style:normal;color:var(--gold);}
+    .lead{color:var(--off-dim);font-size:14.5px;margin:0 0 6px;}
+    .lead-sub{color:var(--off-faint);font-size:12.5px;margin:0 0 18px;}
+
+    .card{
+      background:var(--bg-card);
+      border:1px solid var(--gold-line);
+      border-radius:18px;
+      padding:18px 16px;
+      backdrop-filter:blur(3px);
+      box-shadow:0 18px 50px rgba(0,0,0,0.3);
+    }
+    .card + .card{margin-top:12px;}
+
+    /* ---------- 입력 폼 ---------- */
+    .label{font-size:12.5px;letter-spacing:0.08em;color:var(--gold);margin:0 0 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+    .label .tag{font-size:10.5px;color:#141821;background:var(--gold);border-radius:999px;padding:1px 8px;letter-spacing:0;}
+    .label .tag.opt{color:var(--off-faint);background:transparent;border:1px solid var(--gold-line);}
+    .form-hint{margin:-4px 0 10px;font-size:12px;color:var(--off-faint);line-height:1.55;}
+    .fields{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;}
+    .fields.two{grid-template-columns:1fr 1fr;margin-top:12px;}
+    .field{min-width:0;}
+    .field label{display:block;font-size:12px;color:var(--off-dim);margin-bottom:5px;}
+    input[type=text],select{
+      width:100%;min-width:0;
+      appearance:none;-webkit-appearance:none;
+      background-color:rgba(11,13,20,0.72);
+      color:var(--off);
+      border:1px solid var(--gold-line);
+      border-radius:12px;
+      padding:12px 12px;
+      font-size:16px;font-family:inherit;
+    }
+    select{
+      padding-right:28px;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%23d8bc82' stroke-width='1.4' stroke-linecap='round'/></svg>");
+      background-repeat:no-repeat;background-position:right 10px center;
+    }
+    input[type=text]:focus,select:focus{outline:2px solid var(--gold);outline-offset:2px;}
+    input[type=text]::placeholder{color:rgba(243,238,228,0.35);}
+    .field-why{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--off-faint);}
+    .topic-block{margin-top:14px;}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;}
+    .chip{
+      appearance:none;cursor:pointer;font-family:inherit;
+      border:1px solid var(--gold-line);border-radius:999px;
+      background:rgba(11,13,20,0.55);color:var(--off-dim);
+      padding:8px 14px;font-size:13.5px;line-height:1.2;
+    }
+    .chip.on{background:rgba(216,188,130,0.18);border-color:var(--gold);color:var(--gold);font-weight:700;}
+    .chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+    .btn{
+      width:100%;margin-top:16px;
+      border:0;border-radius:12px;cursor:pointer;
+      padding:15px 16px;font-size:16px;font-weight:700;font-family:inherit;
+      color:#141821;
+      background:linear-gradient(135deg,#ecd6a3 0%,var(--gold) 55%,#b9975a 100%);
+      box-shadow:0 10px 26px rgba(216,188,130,0.16);
+      display:flex;align-items:center;justify-content:center;gap:8px;
+    }
+    .btn:active{transform:translateY(1px);}
+    .err{display:none;color:#f0a08f;font-size:12.5px;margin:10px 0 0;}
+    .err.show{display:block;}
+    .privacy{margin:12px 0 0;font-size:11.5px;color:var(--off-faint);line-height:1.55;}
+
+    /* ---------- 결과 공통 ---------- */
+    #result{margin-top:14px;}
+    .cover{
+      position:relative;overflow:hidden;
+      border-radius:22px;padding:26px 20px 22px;
+      border:1px solid rgba(216,188,130,0.42);
+      background:
+        radial-gradient(120% 90% at 88% -10%, rgba(243,238,228,0.12) 0%, rgba(216,188,130,0.08) 30%, rgba(11,13,20,0) 62%),
+        linear-gradient(180deg, rgba(24,28,42,0.92) 0%, rgba(12,15,24,0.94) 100%);
+      box-shadow:0 24px 60px rgba(0,0,0,0.4);
+    }
+    .cover::after{
+      content:"";position:absolute;inset:7px;border-radius:16px;
+      border:1px solid rgba(216,188,130,0.18);pointer-events:none;
+    }
+    .cover-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+    .cover-mark{font-size:11px;letter-spacing:0.14em;color:var(--gold);border:1px solid var(--gold-line);border-radius:999px;padding:4px 10px;}
+    .cover-dev{font-size:11px;letter-spacing:0.08em;color:var(--off-faint);}
+    .cover-name{font-family:var(--serif);font-size:clamp(24px,6.4vw,34px);font-weight:700;margin:18px 0 4px;line-height:1.3;}
+    .cover-name span{color:var(--gold);}
+    .cover-sub{font-size:13px;color:var(--off-faint);margin:0 0 16px;}
+    .cover-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;}
+    .eb{
+      display:inline-flex;align-items:center;gap:7px;
+      font-size:12.5px;color:var(--off);border:1px solid var(--gold-line);
+      border-radius:999px;padding:5px 12px;background:rgba(11,13,20,0.5);
+    }
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto;}
+    .cover-kw{font-size:16px;line-height:1.6;color:var(--off);margin:0 0 14px;font-weight:600;}
+    .cover-meta{font-size:12px;color:var(--off-faint);line-height:1.6;border-top:1px solid var(--gold-faint);padding-top:12px;margin:0;}
+
+    .focus{
+      margin-top:12px;border-radius:16px;padding:14px 16px;
+      border:1px solid var(--gold-soft);
+      background:linear-gradient(135deg, rgba(216,188,130,0.14) 0%, rgba(216,188,130,0.04) 100%);
+    }
+    .focus-k{font-size:11.5px;letter-spacing:0.12em;color:var(--gold);margin:0 0 6px;}
+    .focus-t{font-size:15.5px;font-weight:700;margin:0 0 4px;}
+    .focus-b{font-size:13.5px;color:var(--off-dim);margin:0;}
+    .focus a{color:var(--gold);text-decoration:underline;text-underline-offset:2px;font-size:12.5px;display:inline-block;margin-top:6px;}
+
+    /* 목차 점프 네비 */
+    .toc{
+      position:sticky;top:0;z-index:30;
+      margin:12px 0 0;padding:8px 2px;
+      background:rgba(11,13,20,0.92);backdrop-filter:blur(8px);
+      border-top:1px solid var(--gold-faint);border-bottom:1px solid var(--gold-faint);
+      display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;max-width:100%;
+    }
+    .two>*,.focus2>*,.q-grid>*,.str-items>*,.box,.note-card,.fcard,.qcard,.mrow,.dw-item{min-width:0;}
+    .toc::-webkit-scrollbar{display:none;}
+    .toc a{
+      flex:0 0 auto;font-size:12px;color:var(--off-dim);text-decoration:none;
+      border:1px solid var(--gold-line);border-radius:999px;padding:5px 10px;white-space:nowrap;
+      background:rgba(243,238,228,0.02);
+    }
+    .toc a b{color:var(--gold);font-weight:700;margin-right:3px;}
+
+    .sec{scroll-margin-top:56px;margin-top:14px;}
+    .sec-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;}
+    .sec-num{
+      font-family:var(--serif);font-size:13px;letter-spacing:0.06em;color:var(--gold);
+      border:1px solid var(--gold-line);border-radius:10px;padding:4px 7px;line-height:1;flex:0 0 auto;margin-top:3px;
+    }
+    .sec-t{font-family:var(--serif);font-size:21px;font-weight:700;margin:0;line-height:1.35;}
+    .sec-s{font-size:12.5px;color:var(--off-faint);margin:3px 0 0;line-height:1.5;}
+    .sub{font-size:14.5px;font-weight:700;color:var(--gold);margin:20px 0 8px;letter-spacing:0.01em;}
+    .sub:first-of-type{margin-top:4px;}
+    .sec p{margin:0 0 9px;font-size:14.5px;color:var(--off-dim);}
+    .sec p:last-child{margin-bottom:0;}
+    .sec strong{color:var(--off);font-weight:700;}
+    .muted{color:var(--off-faint) !important;font-size:12.5px !important;line-height:1.6;}
+    .gold{color:var(--gold);}
+
+    /* 01 사주 원국 */
+    .pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+    .pcell{
+      border:1px solid var(--gold-line);border-radius:14px;padding:12px 6px 10px;text-align:center;
+      background:rgba(11,13,20,0.45);min-width:0;
+    }
+    .pcell.day{border-color:var(--gold-soft);background:rgba(216,188,130,0.08);}
+    .pcell.hidden-p{opacity:0.62;border-style:dashed;}
+    .p-title{font-size:11.5px;color:var(--gold);letter-spacing:0.06em;margin-bottom:8px;}
+    .p-han{font-family:var(--serif);font-size:32px;font-weight:700;line-height:1.15;}
+    .p-ko{font-size:12px;color:var(--off-faint);margin-top:1px;}
+    .p-el{font-size:11px;margin-top:5px;letter-spacing:0.02em;}
+    .p-god{font-size:11px;color:var(--off-dim);margin-top:7px;border-top:1px solid var(--gold-faint);padding-top:6px;}
+    .p-hidden{font-size:10.5px;color:var(--off-faint);margin-top:3px;line-height:1.45;}
+    .p-stage{font-size:10.5px;color:var(--gold-soft);margin-top:4px;}
+    .pcell.no-time .p-han{font-size:22px;color:var(--off-faint);}
+    .el-mok{color:var(--mok);} .el-hwa{color:var(--hwa);} .el-to{color:var(--to);} .el-geum{color:var(--geum);} .el-su{color:var(--su);}
+    .ilju-line{font-size:13.5px;color:var(--off);margin-top:12px;padding:11px 13px;border-radius:12px;border:1px solid var(--gold-faint);background:rgba(216,188,130,0.05);}
+
+    /* 02 오행 바 */
+    .bars{margin:6px 0 4px;}
+    .bar-row{display:flex;align-items:center;gap:8px;margin:7px 0;}
+    .bar-lb{flex:0 0 46px;font-size:13px;color:var(--off-dim);}
+    .bar-lb b{font-family:var(--serif);margin-right:3px;}
+    .bar-track{flex:1;height:10px;border-radius:999px;background:rgba(243,238,228,0.08);overflow:hidden;min-width:0;}
+    .bar-fill{height:100%;border-radius:999px;}
+    .bar-val{flex:0 0 54px;text-align:right;font-size:11.5px;color:var(--off-faint);white-space:nowrap;}
+    .fill-mok{background:linear-gradient(90deg,rgba(159,191,154,0.5),var(--mok));}
+    .fill-hwa{background:linear-gradient(90deg,rgba(227,154,134,0.5),var(--hwa));}
+    .fill-to{background:linear-gradient(90deg,rgba(214,185,141,0.5),var(--to));}
+    .fill-geum{background:linear-gradient(90deg,rgba(230,201,141,0.5),var(--geum));}
+    .fill-su{background:linear-gradient(90deg,rgba(143,176,208,0.5),var(--su));}
+    .fill-gold{background:linear-gradient(90deg,rgba(216,188,130,0.45),var(--gold));}
+
+    .note-card{border:1px solid var(--gold-faint);border-radius:14px;padding:13px 14px;background:var(--bg-card2);margin-top:10px;}
+    .note-card h4{margin:0 0 5px;font-size:13.5px;color:var(--gold);font-weight:700;}
+    .note-card p{font-size:13.5px;margin:0 0 6px;color:var(--off-dim);}
+    .note-card p:last-child{margin-bottom:0;}
+    .note-card ul{margin:6px 0 0;padding-left:18px;}
+    .note-card li{font-size:13px;color:var(--off-dim);margin:3px 0;}
+
+    /* 신강 게이지 */
+    .gauge{margin:8px 0 4px;}
+    .gauge-track{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,rgba(143,176,208,0.35),rgba(243,238,228,0.16),rgba(216,188,130,0.55));}
+    .gauge-pin{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--off);border:3px solid var(--gold);transform:translate(-50%,-50%);box-shadow:0 0 12px rgba(216,188,130,0.6);}
+    .gauge-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--off-faint);margin-top:4px;}
+    .gauge-label{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;}
+    .gauge-label b{font-family:var(--serif);font-size:20px;color:var(--gold);}
+    .gauge-label span{font-size:12.5px;color:var(--off-faint);}
+    .str-items{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+    .str-item{border:1px solid var(--gold-faint);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.45;color:var(--off-dim);}
+    .str-item b{display:block;font-size:11.5px;color:var(--gold);margin-bottom:2px;}
+    .str-item.no{color:var(--off-faint);}
+
+    /* 리스트/카드 */
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .box{border:1px solid var(--gold-faint);border-radius:14px;padding:13px 14px;background:var(--bg-card2);}
+    .box h4{margin:0 0 6px;font-size:13.5px;color:var(--gold);}
+    .box p{font-size:13.5px;margin:0;}
+    .box ul{margin:4px 0 0;padding-left:17px;}
+    .box li{font-size:13.5px;color:var(--off-dim);margin:4px 0;}
+    .kv{margin:6px 0 0;}
+    .kv-row{display:grid;grid-template-columns:88px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--gold-faint);}
+    .kv-row:last-child{border-bottom:0;}
+    .kv-row dt{font-size:12.5px;color:var(--gold);margin:0;}
+    .kv-row dd{margin:0;font-size:13.5px;color:var(--off-dim);}
+
+    .quote{
+      border-left:2px solid var(--gold);padding:4px 0 4px 13px;margin:10px 0;
+      font-size:14px;color:var(--off);line-height:1.65;
+    }
+
+    /* 2027 월별 */
+    .year-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+    .month-list{margin-top:8px;}
+    .mrow{
+      border:1px solid var(--gold-faint);border-radius:14px;padding:11px 13px;margin:8px 0;
+      background:rgba(243,238,228,0.025);
+    }
+    .mrow.top{border-color:var(--gold-soft);background:rgba(216,188,130,0.07);}
+    .mrow.care{border-style:dashed;}
+    .mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+    .mnum{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--off);}
+    .mgan{font-family:var(--serif);font-size:13px;color:var(--gold);}
+    .mrange{font-size:11px;color:var(--off-faint);}
+    .mtier{margin-left:auto;font-size:11px;border:1px solid var(--gold-line);border-radius:999px;padding:2px 8px;color:var(--off-dim);white-space:nowrap;}
+    .mtier.t-strong{color:#141821;background:var(--gold);border-color:var(--gold);font-weight:700;}
+    .mtier.t-care{color:var(--off-faint);}
+    .mbar{height:7px;border-radius:999px;background:rgba(243,238,228,0.08);margin:8px 0 6px;overflow:hidden;}
+    .mbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(216,188,130,0.4),var(--gold));}
+    .mrow.care .mbar i{background:linear-gradient(90deg,rgba(143,176,208,0.35),var(--su));}
+    .mline{font-size:13px;color:var(--off-dim);margin:0;}
+    .mtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+    .mtag{font-size:11px;color:var(--gold);border:1px solid var(--gold-faint);border-radius:999px;padding:2px 8px;background:rgba(11,13,20,0.35);}
+    .q-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+    .qcard{border:1px solid var(--gold-faint);border-radius:14px;padding:12px 13px;background:var(--bg-card2);}
+    .qcard .qt{font-size:11.5px;letter-spacing:0.06em;color:var(--gold);margin:0 0 2px;}
+    .qcard .qh{font-size:14px;font-weight:700;margin:0 0 4px;}
+    .qcard p{font-size:12.5px;color:var(--off-dim);margin:0;}
+
+    /* 대운 */
+    .dw-list{margin-top:8px;}
+    .dw-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--gold-faint);border-radius:12px;margin:7px 0;background:rgba(243,238,228,0.02);}
+    .dw-item.cur{border-color:var(--gold);background:rgba(216,188,130,0.1);}
+    .dw-han{font-family:var(--serif);font-size:18px;color:var(--gold);flex:0 0 40px;line-height:1.4;}
+    .dw-body{min-width:0;flex:1;}
+    .dw-age{font-size:12px;color:var(--off);font-weight:700;}
+    .dw-age span{color:var(--off-faint);font-weight:400;margin-left:6px;}
+    .dw-god{font-size:11.5px;color:var(--gold-soft);margin-left:6px;}
+    .dw-body p{font-size:12.5px;color:var(--off-dim);margin:3px 0 0;}
+    .cur-tag{font-size:10.5px;color:#141821;background:var(--gold);border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:700;}
+    .focus2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+    .fcard{border-radius:14px;padding:13px 14px;border:1px solid var(--gold-line);background:rgba(216,188,130,0.06);}
+    .fcard.let{background:rgba(143,176,208,0.06);border-color:rgba(143,176,208,0.25);}
+    .fcard h4{margin:0 0 4px;font-size:12px;letter-spacing:0.06em;color:var(--gold);}
+    .fcard.let h4{color:var(--su);}
+    .fcard p{font-size:13.5px;margin:0;color:var(--off);}
+
+    /* 아코디언 */
+    details.acc{margin-top:10px;border:1px solid var(--gold-faint);border-radius:14px;background:var(--bg-card2);}
+    details.acc summary{cursor:pointer;list-style:none;padding:12px 14px;font-size:13px;color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:10px;}
+    details.acc summary::-webkit-details-marker{display:none;}
+    details.acc summary::after{content:"+";font-size:16px;color:var(--gold-soft);}
+    details.acc[open] summary::after{content:"–";}
+    details.acc .acc-body{padding:0 14px 13px;}
+    details.acc .acc-body li{font-size:12.5px;color:var(--off-faint);margin:5px 0;line-height:1.6;}
+
+    /* 08 총평·베타 안내 */
+    .verdict{font-size:15px;line-height:1.75;color:var(--off);}
+    .beta-box{border:1px solid var(--gold-soft);border-radius:16px;padding:15px 16px;background:linear-gradient(135deg,rgba(216,188,130,0.1),rgba(216,188,130,0.03));margin-top:12px;}
+    .beta-box h4{margin:0 0 6px;font-size:14.5px;color:var(--gold);}
+    .beta-box p{font-size:13.5px;color:var(--off-dim);margin:0 0 7px;}
+    .beta-box ul{margin:4px 0 8px;padding-left:18px;}
+    .beta-box li{font-size:13px;color:var(--off-dim);margin:4px 0;}
+    .legal{margin:22px 4px 0;font-size:11.5px;color:var(--off-faint);line-height:1.6;text-align:center;}
+    .foot-mark{margin:6px 0 0;font-size:11px;color:rgba(243,238,228,0.35);text-align:center;letter-spacing:0.06em;}
+
+    @media (min-width:560px){
+      .wrap{padding:38px 22px 72px;}
+      .card{padding:22px 20px;}
+      .cover{padding:32px 28px 26px;}
+      .str-items{grid-template-columns:repeat(4,1fr);}
+      .q-grid{grid-template-columns:repeat(4,1fr);}
+    }
+    @media (max-width:440px){
+      .wrap{padding:20px 13px 52px;}
+      .card{padding:16px 13px;}
+      .fields{gap:6px;}
+      select,input[type=text]{padding:11px 8px;font-size:15px;}
+      select{padding-right:24px;background-position:right 8px center;}
+      .p-han{font-size:28px;}
+      .pillars{gap:5px;}
+      .pcell{padding:10px 3px 8px;}
+      .p-title{font-size:10.5px;}
+      .p-ko{font-size:11px;}
+      .p-god{font-size:10px;}
+      .p-hidden{font-size:9.5px;}
+      .two,.focus2{grid-template-columns:1fr;}
+      .kv-row{grid-template-columns:76px 1fr;gap:8px;}
+      .sec-t{font-size:19px;}
+      .bar-val{flex:0 0 48px;font-size:11px;}
+      .q-grid{grid-template-columns:1fr;}
+      .toc{margin:10px 0 0;padding:7px 0;}
+    }
+
+</style>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true">
+  <svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f3eee4" stop-opacity="0.95"/>
+        <stop offset="42%" stop-color="#f3eee4" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#f3eee4" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="orbit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#d8bc82" stop-opacity="0.05"/>
+        <stop offset="50%" stop-color="#d8bc82" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="#d8bc82" stop-opacity="0.05"/>
+      </linearGradient>
+    </defs>
+    <circle cx="660" cy="96" r="150" fill="url(#moonGlow)"/>
+    <circle cx="660" cy="96" r="44" fill="#f3eee4" fill-opacity="0.9"/>
+    <circle cx="660" cy="96" r="96" fill="none" stroke="url(#orbit)" stroke-width="1"/>
+    <circle cx="660" cy="96" r="188" fill="none" stroke="url(#orbit)" stroke-width="0.9" stroke-dasharray="2 7"/>
+    <circle cx="660" cy="96" r="300" fill="none" stroke="url(#orbit)" stroke-width="0.8" stroke-dasharray="1 10"/>
+    <circle cx="392" cy="382" r="260" fill="none" stroke="url(#orbit)" stroke-width="0.8"/>
+    <circle cx="120" cy="1000" r="420" fill="none" stroke="url(#orbit)" stroke-width="0.8" stroke-dasharray="2 9"/>
+    <circle cx="171" cy="568" r="2.2" fill="#d8bc82" fill-opacity="0.7"/>
+  </svg>
+  <div class="stars">
+    <span style="left:14%;top:12%;width:2px;height:2px;"></span>
+    <span style="left:38%;top:7%;width:1.5px;height:1.5px;"></span>
+    <span style="left:52%;top:18%;width:2px;height:2px;"></span>
+    <span style="left:76%;top:30%;width:1.5px;height:1.5px;"></span>
+    <span style="left:88%;top:46%;width:2px;height:2px;"></span>
+    <span style="left:9%;top:38%;width:1.5px;height:1.5px;"></span>
+    <span style="left:66%;top:62%;width:1.5px;height:1.5px;"></span>
+    <span style="left:22%;top:74%;width:2px;height:2px;"></span>
+    <span style="left:47%;top:52%;width:1px;height:1px;"></span>
+  </div>
+</div>
+<div class="hanji" aria-hidden="true"></div>
+
+<main class="wrap">
+  <header class="top">
+    <div class="badge">BETA TEST · v0.9</div>
+    <h1>솔직사주 <em>풀 리포트</em></h1>
+    <p class="lead">생년월일시로 풀어내는 나만의 사주 원국과 2027 정미년 흐름</p>
+    <p class="lead-sub">개발 중인 정식 리포트의 시험판이에요. 여덟 개 섹션 모두 잠금 없이 열려 있어요.</p>
+  </header>
+
+  <section class="card" aria-label="입력 폼" id="s0">
+    <p class="label">이름 · 닉네임 <span class="tag opt">선택</span></p>
+    <input type="text" id="name" maxlength="12" autocomplete="off" placeholder="예: 은채 (비워 두면 이름 없이 풀어요)">
+    <p class="form-hint" style="margin-top:6px;">표지와 제목에 “○○님의 사주 리포트”로 표시돼요.</p>
+
+    <p class="label" style="margin-top:16px;">양력 생년월일 <span class="tag">필수</span></p>
+    <p class="form-hint">음력 생일은 양력으로 바꿔서 넣어 주세요. (음력 입력은 받지 않아요)</p>
+    <div class="fields">
+      <div class="field">
+        <label for="year">연도</label>
+        <select id="year" autocomplete="off"></select>
+      </div>
+      <div class="field">
+        <label for="month">월</label>
+        <select id="month" autocomplete="off"></select>
+      </div>
+      <div class="field">
+        <label for="day">일</label>
+        <select id="day" autocomplete="off"></select>
+      </div>
+    </div>
+
+    <div class="fields two">
+      <div class="field">
+        <label for="hour">태어난 시간 <span class="tag opt">선택</span></label>
+        <select id="hour" autocomplete="off"></select>
+      </div>
+      <div class="field">
+        <label for="gender">성별 <span class="tag opt">선택</span></label>
+        <select id="gender" autocomplete="off">
+          <option value="">선택 안 함 (기본)</option>
+          <option value="f">여성</option>
+          <option value="m">남성</option>
+        </select>
+      </div>
+    </div>
+    <p class="field-why">시간을 모르면 그대로 두세요. 시간을 넣으면 시주(네 번째 기둥)까지 계산하고, 성별을 넣으면 대운의 순행·역행과 대운수까지 계산해요.</p>
+
+    <div class="topic-block">
+      <p class="label">요즘 가장 궁금한 주제 <span class="tag opt">하나 선택</span></p>
+      <div class="chips" id="topics" role="group" aria-label="관심 주제 선택"></div>
+      <p class="field-why">고른 주제는 리포트 맨 위 요약 카드에서 먼저 짚어 드려요.</p>
+    </div>
+
+    <button type="button" class="btn" id="go">나의 2027 풀 리포트 보기 →</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="privacy">입력한 정보는 서버로 전송·저장되지 않아요 — 이 브라우저 안에서만 계산하고, 새로고침하면 사라져요.</p>
+  </section>
+
+  <section id="result" aria-live="polite"></section>
+</main>
+
+<script>
+var SolarSaju = (function () {
+  var STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+  var STEM_KO = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
+  var STEM_ELEM = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];            // 0목 1화 2토 3금 4수
+  var BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  var BRANCH_KO = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
+  var BRANCH_ELEM = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];     // 지지 본기 오행
+  var ELEM_KO = ['목', '화', '토', '금', '수'];
+  var ANIMALS = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+
+  /* 지장간 (여기 → 중기 → 본기 순) */
+  var HIDDEN = [
+    [8, 9],        // 子 壬癸
+    [9, 7, 5],     // 丑 癸辛己
+    [4, 2, 0],     // 寅 戊丙甲
+    [0, 1],        // 卯 甲?乙
+    [1, 9, 4],     // 辰 乙癸戊
+    [4, 6, 2],     // 巳 戊庚丙
+    [2, 5, 3],     // 午 丙己丁
+    [3, 1, 5],     // 未 丁乙己
+    [4, 8, 6],     // 申 戊壬庚
+    [6, 7],        // 酉 庚辛
+    [7, 3, 4],     // 戌 辛丁戊
+    [4, 0, 8]      // 亥 戊甲壬
+  ];
+  var HIDDEN_W = { 1: [1], 2: [0.25, 0.75], 3: [0.1, 0.3, 0.6] };
+
+  /* ---- KASI 12절 데이터 (1929~2031, 각 연도 12절: 소한·입춘·경칩·청명·입하·망종·소서·입추·백로·한로·입동·대설) ---- */
+  var TERMS_START = 1929;
+  var TERMS_B64 = '05ra12ix1zlk2x6f3vc44tzn5sww6rsx7qd48oeb9luraiu8|060r12sf1zv52xg13vlr4u9a5t6k6s2l7qms8oo19m4kaj43|06ak1325204q2xpk3vva4uiu5tg66sc97qwh8oxr9meaajds|06k913bt20ed2xz63w4v4usg5tps6slw7r638p7a9mnqajn6|05pn12h91zjv2x4q3vai4ty55svk6rrq7qbx8od49ltjaisz|05zg12r41ztq2xek3vk74u7p5t506s147qlc8oml9m33aj2l|0692130p203a2xo23vto4uh65tei6sao7qv08owc9mcuajc9|06in13a520cp2xxj3w384uqv5toa6skj7r4x8p689mmrajm6|05ok12g21zik2x3d3v934twn5sty6rq17qab8obn9ls7airq|05y712pr1zsa2xd13vin4u675t3j6rzp7qk08old9m20aj1m|068412zm20222xmp3vs94ufs5td66s9f7qtu8ov99mbwajbh|06i0139k20c02xwn3w244upk5tmw6sj37r3h8p4u9mlfajky|05ng12f21zhm2x2d3v7y4tvf5ssr6roy7q9c8oaq9lrcaiqw|05xe12p11zrl2xcc3vhv4u595t2g6ryi7qiu8oka9m0zaj0n|067712ys201b2xlz3vrh4uev5tc36s867qsj8oty9manaja9|06gr138b20as2xvi3w144uon5tm06si77r2k8p3x9mkjajk4|05mm12e71zgq2x1g3v714tuh5srr6rnt7q828o9d9lpyaipk|05w412ns1zqd2xb33vgl4u415t1b6rxg7qhr8oj59lzraizc|065u12xe1zzw2xkk3vq34udj5taw6s757qrl8ot19m9oaj98|06fo1376209m2xu93vzs4un85tkj6sgq7r158p2k9mj7ajiq|05l512cn1zf32wzs3v5d4tsv5sq86rmf7q6u8o8b9lp0aiol|05v312ml1zoz2x9k3vf14u2f5szp6rvv7qga8ohs9lykaiya|064u12wd1zyr2xj93vol4ubx5t966s5d7qpu8orc9m83aj7q|06ea135t20872xsr3vy64ulk5tix6sf77qzq8p189mhyajhk|05k212bm1ze22wyp3v444trg5son6rkr7q558o6m9lndain1|05tl12l71znp2x8b3vdq4u115sy76rub7qeq8og99lx3aiws|063c12uu1zx72xhr3vn64uaj5t7u6s427qok8oq49m6xaj6n|06d6134o20702xrj3vwy4ukc5thm6sds7qy78ozo9mgeajg2|05im12a71zcm2wx73v2m4tq15snc6rjk7q408o5i9lm8ailw|05sg12k11zmh2x703vcd4tzo5swx6rt57qdn8of79lw0aivq|062a12tu1zw92xgr3vm34u9c5t6k6s2s7qnc8ooy9m5qaj5d|06bu133b205o2xq83vvn4uj15tgd6sco7qx98oyx9mfqajfe|05hv129a1zbn2ww63v1l4toy5sm76ric7q2t8o4f9llaail2|05rn12j51zlh2x5y3vb94tyj5svr6rry7qcf8oe29luzaiut|061e12sw1zv52xfj3vks4u825t5e6s1p7qmc8oo09m4waj4p|06ba132t20542xpi3vur4ui05tf86sbg7qvz8oxm9mefaje5|05gq128a1zap2wv73v0i4tnq5skx6rh57q1o8o3b9lk7aijy|05qi12i21zkf2x4w3va64txe5suj6rqp7qb88ocx9ltvaitq|060c12rv1zu62xel3vjt4u705t456s0b7qku8omh9m3daj35|069q1317203i2xnx3vt84ugj5tdu6sa37qun8owa9md5ajcw|05fh126z1z9b2wtr3uz24tmb5sjk6rfq7q078o1t9linaiif|05p212gm1ziy2x3e3v8m4tvs5ssz6rp67q9q8obe9lsaais1|05yl12q11zsb2xco3vhw4u555t2f6rys7qji8olb9m29aj20|068i12zw20242xmh3vrp4uey5tc76s8g7qt38ouu9mbrajbj|05e1125g1z7p2ws23uxa4tkj5shr6re17pyn8o0f9lhgaiha|05nw12fc1zhj2x1t3v6y4tu45srb6rnl7q898oa39lr6air5|05xt12pb1zri2xbp3vgr4u3u5t0z6rx97qhx8ojq9m0raj0m|067912yr20102xla3vqe4udj5tar6s727qrs8otm9manajah|05d3124l1z6w2wra3uwg4tjk5sgo6rcu7pxg8nz89lgaaig7|05mv12ef1zgq2x133v694ttb5sqd6rmi7q728o8v9lpyaipw|05wk12o01zq82xai3vfn4u2t5t016rwb7qh08oiu9lzxaizu|066h12xx20042xkf3vpk4ucs5ta06s697qqt8osj9m9iaj9d|05c1123j1z5t2wq53uvb4tih5sfo6rbx7pwj8nya9lf8aif3|05lr12d91zfj2wzt3v4w4ts05sp76rli7q688o829lp4aip0|05vn12n41zpb2x9k3ven4u1q5syv6rv67qfw8ohr9lysaiym|065512wj1zyp2xiy3vo34ub95t8h6s4u7qpm8orj9m8maj8g|05az122c1z4g2woq3utv4th05se76rag7pv58nx19le5aie4|05ks12c81zec2wyi3v3j4tqk5snp6rjy7q4n8o6j9lnpainp|05ud12ls1znu2x7w3vcu4tzv5sx36rth7qec8ogc9lxiaixg|064312vj1zxn2xhr3vmq4u9r5t6x6s387qo08opw9m71aj6y|059m12131z3a2wni3usi4tfh5scj6r8s7pti8nvf9lcmaicl|05j912aq1zcv2wx13v1z4toy5sm06ria7q318o529lmbaime|05t412kk1zmo2x6t3vbr4tyq5svt6rs17qcr8oep9lvwaivw|062l12u01zw42xg93vl94u8a5t5g6s1r7qmi8oof9m5laj5k|058911zp1z1v2wm13ur24te35sb86r7i7ps88nu49lbaaiba|05i0129j1zbq2wvw3v0u4tnt5skv6rh47q1v8o3t9ll0aikz|05rm12j11zl42x583va64tx65sud6rqs7qbp8odr9lv0aiuy|061j12sw1zuy2xf23vk24u755t4c6s0p7qli8onj9m4raj4q|057c11yq1z0s2wkw3upv4tcx5sa16r6c7pr58nt59lafaiah|05h6128l1zal2wul3uzf4tmd5sji6rfw7q0s8o2w9lk8aike|05r512il1zkm2x4l3v9d4tw95std6rpq7qam8oco9ltyaitz|060p12s41zu72xe83vj24u5z5t326rzf7qkb8ome9m3oaj3p|056d11xt1yzw2wk03uox4tbu5s8v6r547ppy8ns19l9dai9h|05g8127o1z9s2wtu3uyp4tll5sik6rer7pzj8o1l9liyaij2|05ps12h51zj52x343v7y4tuw5ss06roc7q988obd9lspaist|05zj12qw1zsw2xcv3vhq4u4q5t1v6ry87qj18ol19m2baj2d|055311wj1yyl2wim3unh4tae5s7h6r3r7pol8nql9l7uai7x|05en12631z852ws33uwv4tjp5sgr6rd57py38o099lhnaihr|05og12fu1zhu2x1t3v6k4ttf5sqi6rmv7q7t8o9z9lrcaire|05y112pc1zrb2xba3vg34u305t036rwg7qhe8ojl9m0zaj12|053q11v21yx02wgy3ulr4t8n5s5p6r217pmy8np49l6kai6s|05dl12501z6y2wqu3uvk4tid5sfe6rbp7pwl8nyq9lg6aige|05n712el1zgi2x0c3v4z4trr5sou6rl97q6a8o8j9lpzaiq5|05ww12oa1zq92xa63vew4u1q5syt6rv77qg58oic9lzqaizv|052m11u11yw32wg23uku4t7n5s4n6r0w7pls8nny9l5eai5l|05cc123r1z5q2wpn3uub4th35se36rae7pvd8nxo9lf7aifg|05m912dm1zfk2wzf3v454tqy5so06rkd7q5c8o7j9lozaip5|05vw12na1zp82x943vdu4u0p5sxr6ru57qf38oh99lyoaiyt|051k11sy1yux2wet3ujj4t6d5s3f6qzs7pkr8nmy9l4eai4l|05bd122s1z4s2wop3utd4tg55sd66r9j7pui8nwr9le8aiee|05l312ce1zea2wy33v2r4tpi5sml6rj17q458o6i9lo0aio6|05uu12m31znx2x7q3vcf4tza5swe6rsu7qdw8og79lxqaixy|050n11rz1ytu2wdn3uib4t545s256qyi7pjh8nlr9l3bai3l|05ae121r1z3k2wn83urq4tee5sbe6r7t7psw8nva9lcxaida|05k512bj1zdc2wx13v1j4to65sl76rhn7q2r8o549lmoaimx|05tp12l31zmz2x6q3vba4txy5suw6rr97qcb8oeo9lw8aiwh|04z911qm1ysj2wcd3ugx4t3l5s0h6qws7phs8nk59l1sai25|058z120e1z2b2wm43uqp4tdc5sa96r6j7prh8ntt9lbgaibt|05im129y1zbs2wvh3v014tmq5sjp6rg37q148o3h9ll3aile|05s712jj1zld2x533v9o4twg5sti6rpx7qay8od99luraiv1|04xu11p91yr62way3ufk4t2a5rza6qvo7pgo8niy9l0hai0q|057j11yw1z0r2wkh3uoy4tbk5s8j6r4z7pq58nsl9la9aiak|05hb128m1zaf2wu43uyn4tlc5sid6rev7q028o2j9lk6aikf';
+  var TERM_NAMES = ['소한', '입춘', '경칩', '청명', '입하', '망종', '소서', '입추', '백로', '한로', '입동', '대설'];
+  var SEC_BR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0]; // 절 → 월지(丑寅卯辰巳午未申酉戌亥子)
+  var _termCache = {};
+  var _segs = null;
+
+  function termsOfYear(y) {
+    if (_termCache[y]) return _termCache[y];
+    if (!_segs) _segs = TERMS_B64.split('|');
+    var seg = _segs[y - TERMS_START];
+    if (!seg) return null;
+    var base = Date.UTC(y, 0, 1), arr = [];
+    for (var i = 0; i < 12; i++) arr.push(base + parseInt(seg.substr(i * 4, 4), 36) * 60000);
+    _termCache[y] = arr;
+    return arr;
+  }
+
+  /* ---- 율리우스일수 ---- */
+  function julianDay(y, m, d) {
+    var a = Math.floor((14 - m) / 12);
+    var yy = y + 4800 - a;
+    var mm = m + 12 * a - 3;
+    return d + Math.floor((153 * mm + 2) / 5) + 365 * yy
+      + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+  }
+
+  /* ---- 십신 ---- */
+  function tenGod(dayStem, targetStem) {
+    var de = STEM_ELEM[dayStem], te = STEM_ELEM[targetStem];
+    var same = (dayStem % 2) === (targetStem % 2);
+    if (de === te) return same ? '비견' : '겁재';
+    if ((de + 1) % 5 === te) return same ? '식신' : '상관';
+    if ((de + 2) % 5 === te) return same ? '편재' : '정재';
+    if ((te + 2) % 5 === de) return same ? '편관' : '정관';
+    return same ? '편인' : '정인';
+  }
+  function tgGroup(g) {
+    if (g === '비견' || g === '겁재') return '비겁';
+    if (g === '식신' || g === '상관') return '식상';
+    if (g === '편재' || g === '정재') return '재성';
+    if (g === '편관' || g === '정관') return '관성';
+    return '인성';
+  }
+
+  /* ---- 절기 이웃 찾기 ---- */
+  function fmtDate(ms) {
+    var d = new Date(ms);
+    return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일';
+  }
+  function fmtDateTime(ms) {
+    var d = new Date(ms);
+    var hh = d.getUTCHours(), mm = d.getUTCMinutes();
+    return (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + ' ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+  function fullDateTime(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+  }
+
+  function neighbors(ms, y) {
+    var list = [];
+    for (var yy = y - 1; yy <= y + 1; yy++) {
+      var t = termsOfYear(yy);
+      if (!t) continue;
+      for (var i = 0; i < 12; i++) list.push({ ms: t[i], idx: i, year: yy, name: TERM_NAMES[i] });
+    }
+    list.sort(function (a, b) { return a.ms - b.ms; });
+    var prev = null, next = null, near = [];
+    var birthDay = Math.floor(ms / 86400000);
+    for (var k = 0; k < list.length; k++) {
+      var s = list[k];
+      if (s.ms <= ms) prev = s; else if (!next) next = s;
+      var sd = Math.floor(s.ms / 86400000);
+      if (Math.abs(sd - birthDay) <= 1) near.push(s);
+    }
+    return { prev: prev, next: next, near: near };
+  }
+
+  /* ---- 신강/신약 (4항목 + 0~100) ---- */
+  function elementWeights(pillars) {
+    var w = [0, 0, 0, 0, 0];
+    for (var i = 0; i < pillars.length; i++) {
+      var p = pillars[i];
+      w[STEM_ELEM[p.stem]] += 1;
+      var hs = HIDDEN[p.branch], hw = HIDDEN_W[hs.length];
+      for (var j = 0; j < hs.length; j++) w[STEM_ELEM[hs[j]]] += hw[j];
+    }
+    return w;
+  }
+  function elementSimple(pillars) {
+    var c = [0, 0, 0, 0, 0];
+    for (var i = 0; i < pillars.length; i++) {
+      c[STEM_ELEM[pillars[i].stem]]++;
+      c[BRANCH_ELEM[pillars[i].branch]]++;
+    }
+    return c;
+  }
+  function helps(elem, dayElem) { return elem === dayElem || (elem + 1) % 5 === dayElem; }
+  function eJosa(e, a, b) {
+    var c = ELEM_KO[e].charCodeAt(ELEM_KO[e].length - 1);
+    return ELEM_KO[e] + (((c - 0xAC00) % 28) !== 0 ? a : b);
+  }
+  function ePart(e, a, b) {
+    var c = ELEM_KO[e].charCodeAt(ELEM_KO[e].length - 1);
+    return (((c - 0xAC00) % 28) !== 0 ? a : b);
+  }
+
+  function calcStrength(pillars, dayStem, hasTime) {
+    var de = STEM_ELEM[dayStem];
+    var mb = pillars[1].branch, db = pillars[2].branch;
+    var monthMain = HIDDEN[mb][HIDDEN[mb].length - 1];
+    var dayMain = HIDDEN[db][HIDDEN[db].length - 1];
+    var deukR = helps(STEM_ELEM[monthMain], de);
+    var deukJ = helps(STEM_ELEM[dayMain], de);
+    var w = elementWeights(pillars);
+    var sup = 0, drain = 0;
+    for (var e = 0; e < 5; e++) {
+      if (helps(e, de)) sup += w[e]; else drain += w[e];
+    }
+    sup -= 1; // 일간 자신 제외
+    if (sup < 0) sup = 0;
+    var ratio = sup / (sup + drain);
+    var score = 50 + (deukR ? 18 : -12) + (deukJ ? 10 : -6) + Math.round((ratio - 0.5) * 40);
+    var deukS = null;
+    if (hasTime) {
+      var hp = pillars[3];
+      var h1 = helps(STEM_ELEM[hp.stem], de), h2 = helps(BRANCH_ELEM[hp.branch], de);
+      var hsup = ((h1 ? 1 : 0) + (h2 ? 1 : 0)) / 2;
+      deukS = hsup > 0.5;
+      score += Math.round((hsup - 0.5) * 12);
+    }
+    score = Math.max(5, Math.min(95, score));
+    var label, short;
+    if (score >= 70) { label = '신강'; short = '기운이 스스로 넘치는 편'; }
+    else if (score >= 55) { label = '중화신강'; short = '기운이 조금 더 실린 편'; }
+    else if (score >= 45) { label = '중화'; short = '기운이 고르게 균형 잡힌 편'; }
+    else if (score >= 31) { label = '중화신약'; short = '기운이 살짝 모자란 편'; }
+    else { label = '신약'; short = '주변 기운을 빌려야 하는 편'; }
+    return {
+      score: score, label: label, short: short, ratio: Math.round(ratio * 100),
+      items: [
+        { k: '득령', ok: deukR, txt: '월지 ' + BRANCHES[mb] + '(' + ELEM_KO[BRANCH_ELEM[mb]] + ')' + ePart(BRANCH_ELEM[mb], '이', '가') + ' 일간 ' + STEMS[dayStem] + '(' + ELEM_KO[de] + ')' + ePart(de, '을', '를') + ' ' + (deukR ? '돕는 기운이에요' : '빼는 기운이에요') },
+        { k: '득지', ok: deukJ, txt: '일지 ' + BRANCHES[db] + '(' + ELEM_KO[BRANCH_ELEM[db]] + ')' + ePart(BRANCH_ELEM[db], '이', '가') + ' 일간을 ' + (deukJ ? '받쳐 줘요' : '빼는 기운이에요') },
+        { k: '득세', ok: ratio >= 0.5, txt: '도움 기운 ' + Math.round(ratio * 100) + '% vs 빼는 기운 ' + Math.round((1 - ratio) * 100) + '% (가중)' },
+        { k: '득시', ok: deukS, txt: hasTime ? (deukS ? '시주가 일간을 받쳐 줘요' : '시주가 일간의 기운을 빼요') : '태어난 시간 미입력' }
+      ]
+    };
+  }
+
+  /* ---- 메인: 사주 계산 ---- */
+  function compute(y, m, d, hour, gender) {
+    // hour: null(모름) 또는 0~23, gender: null | 'f' | 'm'
+    var hasTime = (hour !== null && hour !== undefined);
+    var h = hasTime ? hour : 12; // 시간 미입력 시 낮 12시 기준으로 절기 판정
+    var ms = Date.UTC(y, m - 1, d, h, 0);
+    var nb = neighbors(ms, y);
+
+    // 년주: 입춘 시각 기준
+    var ipchun = termsOfYear(y)[1];
+    var solarYear = ms < ipchun ? y - 1 : y;
+    var yStem = ((solarYear - 4) % 10 + 10) % 10;
+    var yBranch = ((solarYear - 4) % 12 + 12) % 12;
+
+    // 월주: 직전 절(節)
+    var sec = nb.prev;
+    var monthBranch = SEC_BR[sec.idx];
+    var baseStem = ((yStem % 5) * 2 + 2) % 10;
+    var offset = (monthBranch - 2 + 12) % 12;
+    var mStem = (baseStem + offset) % 10;
+
+    // 일주: 23시(자시)는 조자시(다음 날 일주)로 계산
+    var jdn = julianDay(y, m, d);
+    var dayAdjusted = false;
+    if (hasTime && hour === 23) { jdn += 1; dayAdjusted = true; }
+    var dayIdx = ((jdn + 49) % 60 + 60) % 60;
+    var dStem = dayIdx % 10, dBranch = dayIdx % 12;
+
+    // 시주
+    var hStem = null, hBranch = null;
+    if (hasTime) {
+      hBranch = Math.floor(((hour + 1) % 24) / 2);
+      hStem = ((dStem % 5) * 2 + hBranch) % 10;
+    }
+
+    var pillars = [
+      { key: '년주', stem: yStem, branch: yBranch, label: '년' },
+      { key: '월주', stem: mStem, branch: monthBranch, label: '월' },
+      { key: '일주', stem: dStem, branch: dBranch, label: '일' }
+    ];
+    if (hasTime) pillars.push({ key: '시주', stem: hStem, branch: hBranch, label: '시' });
+
+    // 십신 붙이기 (일간 기준)
+    for (var i = 0; i < pillars.length; i++) {
+      var p = pillars[i];
+      var main = HIDDEN[p.branch][HIDDEN[p.branch].length - 1];
+      p.stemGod = (i === 2) ? '일간' : tenGod(dStem, p.stem);
+      p.branchGod = tenGod(dStem, main);
+      p.hidden = HIDDEN[p.branch].map(function (s) { return { stem: s, god: tenGod(dStem, s) }; });
+    }
+
+    // 십신 가중합
+    var tgw = {};
+    for (var t = 0; t < 10; t++) tgw[['비견', '겁재', '식신', '상관', '편재', '정재', '편관', '정관', '편인', '정인'][t]] = 0;
+    for (var pi = 0; pi < pillars.length; pi++) {
+      var pp = pillars[pi];
+      if (pi !== 2) tgw[tenGod(dStem, pp.stem)] += 1;
+      var hs = HIDDEN[pp.branch], hw = HIDDEN_W[hs.length];
+      for (var hj = 0; hj < hs.length; hj++) tgw[tenGod(dStem, hs[hj])] += hw[hj];
+    }
+    var groups = { '비겁': 0, '식상': 0, '재성': 0, '관성': 0, '인성': 0 };
+    Object.keys(tgw).forEach(function (g) { groups[tgGroup(g)] += tgw[g]; });
+
+    var counts = elementSimple(pillars);
+    var weights = elementWeights(pillars);
+    var strength = calcStrength(pillars, dStem, hasTime);
+
+    // 가장 강한/약한 오행 (단순 개수 기준, 동률은 가중치로 구분)
+    var maxE = 0, minE = 0;
+    for (var e = 1; e < 5; e++) {
+      if (counts[e] > counts[maxE] || (counts[e] === counts[maxE] && weights[e] > weights[maxE])) maxE = e;
+      if (counts[e] < counts[minE] || (counts[e] === counts[minE] && weights[e] < weights[minE])) minE = e;
+    }
+    // 보완 기운: 가중치 최소 오행
+    var favorE = 0;
+    for (var f = 1; f < 5; f++) if (weights[f] < weights[favorE]) favorE = f;
+    var excessE = 0;
+    for (var x = 1; x < 5; x++) if (weights[x] > weights[excessE]) excessE = x;
+
+    // 십신 그룹 최강/최약
+    var strongGroup = '비겁', weakGroup = '비겁';
+    Object.keys(groups).forEach(function (g) {
+      if (groups[g] > groups[strongGroup]) strongGroup = g;
+      if (groups[g] < groups[weakGroup]) weakGroup = g;
+    });
+
+    // 절기 경계 여부
+    var near = nb.near.length > 0;
+    var nearInfo = nb.near.map(function (s) { return s.name + ' ' + fmtDateTime(s.ms); }).join(' / ');
+
+    // 대운
+    var daewoon = null;
+    if (gender) {
+      var yangYear = (yStem % 2) === 0;
+      var female = gender === 'f';
+      var forward = (yangYear && !female) || (!yangYear && female);
+      var diffDays = forward ? (nb.next.ms - ms) / 86400000 : (ms - nb.prev.ms) / 86400000;
+      var dwYears = Math.max(0, Math.round(diffDays / 3));
+      var monthCycle = 0;
+      for (var ci = 0; ci < 60; ci++) if (ci % 10 === mStem && ci % 12 === monthBranch) { monthCycle = ci; break; }
+      var decades = [];
+      for (var k = 0; k < 8; k++) {
+        var idx = ((monthCycle + (forward ? (k + 1) : -(k + 1))) % 60 + 60) % 60;
+        decades.push({ idx: idx, stem: idx % 10, branch: idx % 12, startAge: dwYears + k * 10, endAge: dwYears + (k + 1) * 10 });
+      }
+      var today = new Date();
+      var age = today.getFullYear() - y - ((today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) ? 1 : 0);
+      var cur = decades[0];
+      for (var q = 0; q < decades.length; q++) if (age >= decades[q].startAge) cur = decades[q];
+      daewoon = { forward: forward, startYears: dwYears, decades: decades, current: cur, age: age, passed: age >= decades[0].startAge };
+    }
+
+    return {
+      input: { y: y, m: m, d: d, hour: hour, gender: gender, hasTime: hasTime },
+      ms: ms,
+      pillars: pillars,
+      dayStem: dStem, dayBranch: dBranch, dayIdx: dayIdx,
+      yearStem: yStem, yearBranch: yBranch, solarYear: solarYear,
+      monthStem: mStem, monthBranch: monthBranch,
+      monthTerm: sec, nextTerm: nb.next,
+      counts: counts, weights: weights,
+      maxE: maxE, minE: minE, favorE: favorE, excessE: excessE,
+      tgw: tgw, groups: groups, strongGroup: strongGroup, weakGroup: weakGroup,
+      strength: strength,
+      boundary: near, nearInfo: nearInfo,
+      dayAdjusted: dayAdjusted,
+      daewoon: daewoon
+    };
+  }
+
+  return {
+    STEMS: STEMS, STEM_KO: STEM_KO, STEM_ELEM: STEM_ELEM,
+    BRANCHES: BRANCHES, BRANCH_KO: BRANCH_KO, BRANCH_ELEM: BRANCH_ELEM,
+    ELEM_KO: ELEM_KO, ANIMALS: ANIMALS, HIDDEN: HIDDEN, TERM_NAMES: TERM_NAMES,
+    compute: compute, tenGod: tenGod, tgGroup: tgGroup,
+    termsOfYear: termsOfYear, fmtDate: fmtDate, fmtDateTime: fmtDateTime, fullDateTime: fullDateTime
+  };
+})();
+
+
+var C = {};
+
+/* ---------- 오행 5종 ---------- */
+C.ELEM = [
+  { // 목 0
+    ko: '목', han: '木', color: '#93AD8B',
+    organ: '간·눈·근육·힘줄', emotion: '분노·의욕', season: '봄', dir: '동쪽', taste: '신맛', hour: '아침',
+    overTitle: '목이 넘쳐요 — 밀어붙이는 기운이 강해요',
+    over: '생각과 추진력이 넘쳐서 시작은 빠른데, 남의 속도를 기다리기 어려워요. 고집이 세지고 주변과 부딪히기 쉬운 결이에요.',
+    overCaution: '내 방향이 옳다고 밀기 전에 한 번만 상대의 속도를 물어보세요.',
+    underTitle: '목이 비어요 — 새로 시작하는 기운이 약해요',
+    under: '하고 싶은 마음은 있는데 첫걸음을 떼는 데 시간이 걸려요. 계획만 세우다 멈추거나, 방향을 잡는 데 남의 도움이 필요한 결이에요.',
+    underTip: '아침에 10분 산책하며 그날 할 일 하나만 정해 보세요. 나무가 있는 곳, 초록색 소품도 좋아요.',
+    habits: ['아침 햇빛 아래 10분 걷기', '새로운 일은 5분만 손대 보기'],
+    asset: '앞장서서 길을 여는 추진력', shadow: '남의 속도를 못 기다려 혼자 앞서 나가요'
+  },
+  { // 화 1
+    ko: '화', han: '火', color: '#CF8A78',
+    organ: '심장·혈액·얼굴·눈', emotion: '기쁨·흥분', season: '여름', dir: '남쪽', taste: '쓴맛', hour: '한낮',
+    overTitle: '화가 넘쳐요 — 열정이 앞서는 기운이 강해요',
+    over: '속도와 표현이 뜨거워서 순간적으로 확 올라가요. 열이 오르면 말이 앞서고, 꺾이면 한꺼번에 지치기 쉬운 결이에요.',
+    overCaution: '감정이 올라온 순간에는 답장·결정을 한 박자 미뤄 보세요.',
+    underTitle: '화가 비어요 — 드러내고 데우는 기운이 약해요',
+    under: '속으로는 잘 느끼는데 겉으로 표현이 잘 안 나와요. 분위기에 묻히거나, 기분이 낮아질 때 스스로를 일으키기 어려운 결이에요.',
+    underTip: '하루에 한 번, 밝은 곳에서 햇볕을 15분 쬐고 좋은 일 하나를 소리 내어 말해 보세요.',
+    habits: ['낮에 창가·바깥에서 15분 해 보기', '기분 좋은 말 한 줄을 메모에 남기기'],
+    asset: '사람과 분위기를 밝히는 힘', shadow: '열이 오르면 말이 앞서고 식으면 급격히 지쳐요'
+  },
+  { // 토 2
+    ko: '토', han: '土', color: '#C9AD84',
+    organ: '위장·소화·근육·피부', emotion: '생각·걱정', season: '환절기·늦여름', dir: '중앙', taste: '단맛', hour: '오후',
+    overTitle: '토가 넘쳐요 — 품고 챙기는 기운이 강해요',
+    over: '무슨 일이든 받아 안고, 걱정과 책임이 많아져요. 일단 굳은 생각은 잘 바뀌지 않아 답답하다는 말을 듣기 쉬운 결이에요.',
+    overCaution: '내가 감당할 일을 다 적어 두고, 그중 한 가지는 내려놓아 보세요.',
+    underTitle: '토가 비어요 — 딛고 버티는 기운이 약해요',
+    under: '마음이 자주 흔들리고, 생활 리듬이 쉽게 무너져요. 챙겨야 할 걸 묵묵히 버티는 데서 피곤이 쌓이는 결이에요.',
+    underTip: '식사·잠자는 시간을 매일 같은 시각으로 맞추고, 따뜻한 밥 한 끼를 챙기세요.',
+    habits: ['삼시 세끼 시간을 일정하게 맞추기', '걱정 목록은 종이에 적고 접어 두기'],
+    asset: '사람을 품고 오래 버티는 힘', shadow: '모든 걸 받아 안다가 정작 내 몫이 밀리고, 고집이 세져요'
+  },
+  { // 금 3
+    ko: '금', han: '金', color: '#D4B475',
+    organ: '폐·호흡기·피부·코', emotion: '정리·슬픔', season: '가을', dir: '서쪽', taste: '매운맛', hour: '저녁',
+    overTitle: '금이 넘쳐요 — 매듭짓는 기운이 강해요',
+    over: '옳고 그름과 완성도에 예민해서, 기준이 어긋나면 마음이 불편해요. 날카롭게 자르는 말로 관계가 서늘해질 수 있는 결이에요.',
+    overCaution: '지적하기 전에 좋았던 점 하나를 먼저 말해 보세요.',
+    underTitle: '금이 비어요 — 정리하고 내려놓는 기운이 약해요',
+    under: '끝내지 못한 일이 쌓이기 쉽고, 싫은 말을 겉으로 잘 못 해요. 경계가 흐려져 사람에게 소모되는 결이에요.',
+    underTip: '하루에 하나씩 작은 일을 끝내고 체크표시를 남겨 보세요. 숨을 길게 내쉬는 호흡도 좋아요.',
+    habits: ['작은 일 하나를 끝내고 체크 표시하기', '자기 전 5분 정리·호흡 정리'],
+    asset: '매듭짓고 다듬는 결단력', shadow: '기준이 어긋나면 날카로워지고, 끝낼 것을 못 끝내면 쌓여요'
+  },
+  { // 수 4
+    ko: '수', han: '水', color: '#86A2BC',
+    organ: '신장·뼈·귀·방광', emotion: '두려움·지혜', season: '겨울', dir: '북쪽', taste: '짠맛', hour: '밤',
+    overTitle: '수가 넘쳐요 — 생각과 흐름이 깊은 기운이 강해요',
+    over: '생각이 많아 잠들기 어렵거나, 결정을 앞두고 머리가 복잡해져요. 겁이 앞서거나, 흐름에 맡기다 마무리가 느려질 수 있어요.',
+    overCaution: '머릿속 생각을 세 줄로 적고, 그중 하나만 오늘 움직여 보세요.',
+    underTitle: '수가 비어요 — 쉬고 적시는 기운이 약해요',
+    under: '휴식이 부족하면 머리가 무거워지고, 마음의 여유가 쉽게 말라요. 감정이 바짝 마르거나 잠이 얕아지는 결이에요.',
+    underTip: '자기 전 물 한 잔과 족욕 10분, 잠자리에 들기 전 화면 끄기를 지켜 보세요.',
+    habits: ['자기 전 물 한 잔과 10분 족욕', '머리 복잡한 날은 종이에 세 줄만 적기'],
+    asset: '생각이 깊고 흐름을 읽는 지혜', shadow: '생각이 꼬리에 꼬리를 물어 행동이 늦어지고, 쉬는 걸 자꾸 미뤄요'
+  }
+];
+
+/* ---------- 일간 10종 핵심 ---------- */
+C.STEM_CORE = [
+  /* 甲 */ '곧게 뻗는 큰 나무의 기운이에요. 방향을 정하면 위로 곧장 올라가고, 시작한 일은 책임지고 끌고 가는 편이에요. 다만 휘어지는 데 서툴러서, 뜻대로 안 풀릴 때 고집으로 보일 수 있어요.',
+  /* 乙 */ '바람에 휘어도 뿌리는 놓지 않는 덩굴과 화초의 기운이에요. 막힌 곳을 만나면 돌아갈 길을 찾아내고, 사람들 사이에서 부드럽게 자리를 잡아요. 대신 속으로는 계산이 많아 혼자 피곤해지기 쉬워요.',
+  /* 丙 */ '한낮의 해처럼 밝고 환한 기운이에요. 감정이 얼굴에 그대로 드러나고, 사람들 사이에서 분위기를 데워요. 기세가 올라갈 때는 빛나지만, 열이 한 번 꺾이면 회복이 더뎌요.',
+  /* 丁 */ '촛불과 등불처럼 은은하게 오래 비추는 기운이에요. 잔잔해 보여도 속은 뜨겁고, 눈치 빠르게 분위기를 읽어요. 감정을 안으로 삭여 두다가 한 번에 확 터뜨리는 순간이 있어요.',
+  /* 戊 */ '큰 산처럼 묵직하게 자리를 지키는 기운이에요. 무슨 일이든 일단 받아 안고, 쉽게 흔들리지 않아요. 대신 한번 굳은 생각은 좀처럼 바꾸지 않아 느리다는 말을 듣기도 해요.',
+  /* 己 */ '기름진 논밭처럼 품고 키워 내는 기운이에요. 주변 사람을 잘 챙기고, 현실적인 계산이 빠르며, 필요한 것을 묵묵히 해내요. 넘치는 챙김에 정작 내 몫은 뒤로 밀릴 때가 있어요.',
+  /* 庚 */ '단단한 쇠처럼 결단이 빠르고 매듭짓는 기운이에요. 옳고 그름이 분명하고, 힘든 일도 정면으로 부딪쳐요. 말이 곧게 나가는 만큼 상대가 딱딱하게 느낄 수 있어요.',
+  /* 辛 */ '잘 다듬어진 보석처럼 맑고 섬세한 기운이에요. 감각이 예민하고, 디테일과 완성도에 눈이 가요. 자존심이 세서 틀어지는 꼴을 견디기 어렵고, 서운함을 오래 담아 두는 편이에요.',
+  /* 壬 */ '큰 강과 바다처럼 크게 흐르며 품는 기운이에요. 생각의 폭이 넓고, 밖으로 나가 새로운 것을 찾아다니는 데 주저함이 없어요. 다만 흐름에 맡기다 보니 시작은 많은데 마무리가 느릴 수 있어요.',
+  /* 癸 */ '이슬과 샘물처럼 조용히 스며드는 기운이에요. 생각이 깊고 직관이 좋아, 남들이 놓치는 걸 먼저 느껴요. 혼자 있는 시간이 필요하고, 마음이 얽히면 말보다 생각이 먼저 굳어요.'
+];
+C.STEM_ONE = [
+  '곧게 뻗는 큰 나무', '휘어도 뿌리를 놓지 않는 덩굴', '한낮의 해', '은은한 등불',
+  '묵직한 큰 산', '품고 키우는 논밭', '단단한 쇠', '다듬어진 보석', '크게 흐르는 강', '조용히 스미는 샘물'
+];
+C.STEM_KEY = ['큰 나무', '덩굴', '한낮의 해', '촛불', '큰 산', '논밭', '단단한 쇠', '보석', '큰 강', '샘물'];
+
+/* ---------- 일지 12종 ---------- */
+C.BRANCH_ILJI = [
+  /* 子 */ '일지에 물(子)이 깔려 있어 아침저녁으로 생각이 많고, 밤에 머리가 맑아지는 편이에요. 가까운 사람에게 마음을 잘 여는 대신, 지치는 것도 사람 사이에서예요.',
+  /* 丑 */ '일지는 겨울 흙(丑)이에요. 느리지만 꾸준하고, 속을 잘 드러내지 않으며, 한번 정 든 사람에게는 오래가요. 마음이 굳으면 정리하기가 어려워요.',
+  /* 寅 */ '일지는 봄날 나무(寅)예요. 새로운 시작에 마음이 뛰고, 앞장서서 움직이는 걸 좋아해요. 남의 지시를 받기보다 내가 방향을 정할 때 편해요.',
+  /* 卯 */ '일지는 피어나는 꽃과 나무(卯)예요. 부드럽고 사교적이지만 속은 자존심이 강해요. 사람들에게 좋게 보이는 자리에 약하고, 분위기 변화에 민감해요.',
+  /* 辰 */ '일지는 봄날 흙(辰)이에요. 저장과 기획에 능하고, 사람을 품는 그릇이 커요. 마음속에 둔 생각이 많아 혼자 정리하는 시간이 없으면 답답해져요.',
+  /* 巳 */ '일지는 한낮 직전의 불(巳)이에요. 말과 재치가 빠르고 변화를 즐기며, 사람 마음을 읽는 눈이 있어요. 한곳에 오래 앉아 있기보다 움직일 때 살아나요.',
+  /* 午 */ '일지는 한낮의 불(午)이에요. 감정이 뜨겁고 직진하며, 자신을 숨기지 않아요. 기세가 오르면 반짝이지만, 서운함을 참다가 한 번에 터뜨리기 쉬워요.',
+  /* 未 */ '일지는 늦여름 흙(未)이에요. 겉은 유해 보여도 속은 단단하고, 마음에 담아 둔 기준이 분명해요. 사람을 오래 살피는 편이라 마음의 문을 열기까지 시간이 걸려요.',
+  /* 申 */ '일지는 가을 쇠(申)이에요. 판단이 빠르고 일 처리에 요령이 좋아요. 도전과 변화 속에서 힘이 나지만, 마음이 급하면 말부터 앞서 나가요.',
+  /* 酉 */ '일지는 고운 쇠(酉)예요. 완성도와 동선을 따지는 감각이 있어요. 깔끔한 것을 좋아하고, 어지러운 관계가 마음의 큰 소음이 돼요.',
+  /* 戌 */ '일지는 가을 흙(戌)이에요. 책임감과 신의가 두텁고, 한번 정한 것을 끝까지 지켜요. 다만 혼자서 모든 걸 짊어지려다 지치기 쉬워요.',
+  /* 亥 */ '일지는 깊어 가는 물(亥)이에요. 상상력이 넓고 사람을 좋아하며, 새 경험을 찾아 밖으로 나가요. 생각이 많은데 실행이 늦어질 때 스스로 답답해해요.'
+];
+
+/* ---------- 60갑자 일주 별칭 (갑자 순) ---------- */
+C.ILJU_60 = [
+  /* 0 甲子 */ '깊은 물 위로 곧게 뻗은 큰 나무 — 가만히 있어도 방향이 또렷한 사람',
+  /* 1 乙丑 */ '겨울 흙에 뿌리내린 덩굴 — 느려도 뿌리가 깊은 사람',
+  /* 2 丙寅 */ '봄 아침에 떠오른 해 — 시작하면 분위기를 데우는 사람',
+  /* 3 丁卯 */ '봄꽃 아래 놓인 등불 — 섬세한 마음으로 사람을 살피는 사람',
+  /* 4 戊辰 */ '봄 흙이 겹친 큰 산 — 기획과 저장이 넓은 사람',
+  /* 5 己巳 */ '햇볕 받은 기름진 흙 — 사람을 챙기며 계산도 빠른 사람',
+  /* 6 庚午 */ '한낮 불 위에 단련된 쇠 — 뜨겁게 부딪히고 단단해지는 사람',
+  /* 7 辛未 */ '늦여름 흙 속 보석 — 겉은 부드럽고 속은 단단한 사람',
+  /* 8 壬申 */ '가을 들판을 가로지르는 강 — 판단이 빠르고 밖을 향하는 사람',
+  /* 9 癸酉 */ '고운 쇠 위의 맑은 이슬 — 정확하고 섬세한 사람',
+  /* 10 甲戌 */ '가을 언덕에 뿌리내린 큰 나무 — 맡은 일은 끝까지 책임지는 사람',
+  /* 11 乙亥 */ '물가에서 물을 머금은 덩굴 — 생각 깊고 사람을 위하는 사람',
+  /* 12 丙子 */ '밤 물 위에 뜬 해 — 겉은 밝고 속은 깊은 사람',
+  /* 13 丁丑 */ '겨울 흙 속에 숨은 등불 — 조용히 오래 빛나는 사람',
+  /* 14 戊寅 */ '봄날 큰 산 — 새 일을 품고 앞장서는 사람',
+  /* 15 己卯 */ '봄기운 받은 논밭 — 부드러움으로 사람을 키우는 사람',
+  /* 16 庚辰 */ '봄 흙 속에 묻힌 보검 — 실속 있게 매듭짓는 사람',
+  /* 17 辛巳 */ '불 속에서 빛나는 보석 — 감각과 말솜씨가 빛나는 사람',
+  /* 18 壬午 */ '한낮 햇빛 받은 큰 물 — 겉은 시원하고 속은 뜨거운 사람',
+  /* 19 癸未 */ '늦여름 논밭의 샘물 — 차분하게 오래 스며드는 사람',
+  /* 20 甲申 */ '바위 위에서 다시 자라는 나무 — 흔들려도 쉽게 꺾이지 않는 사람',
+  /* 21 乙酉 */ '고운 가지를 뻗은 덩굴 — 감각으로 완성도를 높이는 사람',
+  /* 22 丙戌 */ '늦가을 언덕 위의 노을 — 책임감과 열정을 함께 지닌 사람',
+  /* 23 丁亥 */ '밤 물 위에 비친 등불 — 생각과 감정이 깊어지는 사람',
+  /* 24 戊子 */ '큰 산 아래 흐르는 물 — 묵직한데 속은 유연한 사람',
+  /* 25 己丑 */ '겨울에 다져진 논밭 — 잔뜩 품고도 좀처럼 내놓지 않는 사람',
+  /* 26 庚寅 */ '봄나무를 다듬는 쇠 — 결단이 빠른 사람',
+  /* 27 辛卯 */ '봄꽃 위의 이슬 같은 보석 — 섬세하고 싹싹한 사람',
+  /* 28 壬辰 */ '봄 흙을 품은 큰 물 — 사람과 일을 넓게 담는 사람',
+  /* 29 癸巳 */ '햇빛 받아 빛나는 이슬 — 재치 있게 사람 마음을 읽는 사람',
+  /* 30 甲午 */ '한낮 햇볕을 머금은 큰 나무 — 앞에 나서서 길을 여는 사람',
+  /* 31 乙未 */ '늦여름 땅에 뿌리내린 덩굴 — 부드럽게 오래 버티는 사람',
+  /* 32 丙申 */ '가을 들판에 내려앉은 햇살 — 재치와 실행이 빠른 사람',
+  /* 33 丁酉 */ '고운 쇠 곁의 촛불 — 정확하고 예민하게 다듬는 사람',
+  /* 34 戊戌 */ '가을 언덕 위의 큰 산 — 한번 정한 길을 지키는 사람',
+  /* 35 己亥 */ '물을 머금은 논밭 — 상상력으로 사람을 품는 사람',
+  /* 36 庚子 */ '찬 물 위에 선 가을 쇠 — 차분하게 이성으로 자르는 사람',
+  /* 37 辛丑 */ '겨울 흙 속의 보석 — 조용히 다듬어지는 사람',
+  /* 38 壬寅 */ '봄나무에 물을 대는 큰 강 — 새 일에 마음을 대는 사람',
+  /* 39 癸卯 */ '봄꽃을 적시는 이슬비 — 부드럽게 감성을 깨우는 사람',
+  /* 40 甲辰 */ '봄 흙 속에 큰 뿌리를 내린 나무 — 사람을 품고 오래 가는 사람',
+  /* 41 乙巳 */ '불 곁에 뻗은 덩굴 — 재치로 막힌 길을 비집는 사람',
+  /* 42 丙午 */ '한낮 정중앙의 해 — 감정도 표현도 정면인 사람',
+  /* 43 丁未 */ '늦여름 저녁의 촛불 — 차분하게 속을 데우는 사람',
+  /* 44 戊申 */ '가을 산 위의 바람 — 판단이 빠르고 실속 있는 사람',
+  /* 45 己酉 */ '가을 들판에 다듬어진 흙 — 깔끔하게 매듭짓는 사람',
+  /* 46 庚戌 */ '가을 언덕의 단단한 쇠 — 신의와 책임을 지키는 사람',
+  /* 47 辛亥 */ '물 위에 비친 보석 — 맑은 머리와 넓은 생각을 가진 사람',
+  /* 48 壬子 */ '겹겹이 흐르는 큰 물 — 생각이 깊고 흐름이 큰 사람',
+  /* 49 癸丑 */ '겨울 논밭에 스며든 샘물 — 묵묵히 깊어지는 사람',
+  /* 50 甲寅 */ '봄날 막 시작한 큰 나무 — 스스로 서서 새 길을 여는 사람',
+  /* 51 乙卯 */ '봄바람에 가장 먼저 피는 꽃 — 분위기를 밝히는 사람',
+  /* 52 丙辰 */ '봄 흙 위로 비치는 햇살 — 큰 그릇으로 사람을 밝히는 사람',
+  /* 53 丁巳 */ '두 겹으로 타오르는 불꽃 — 열정과 재치가 함께 타는 사람',
+  /* 54 戊午 */ '한낮 햇볕을 품은 큰 산 — 뜨거운 책임감을 지닌 사람',
+  /* 55 己未 */ '늦여름 다 자란 논밭 — 묵묵히 끝까지 거두는 사람',
+  /* 56 庚申 */ '가을 쇠가 겹겹이 선 사람 — 옳고 그름이 분명한 사람',
+  /* 57 辛酉 */ '가장 맑게 다듬어진 보석 — 완성도에 예민한 사람',
+  /* 58 壬戌 */ '가을 언덕을 감싸는 큰 물 — 책임감과 넓이를 함께 지닌 사람',
+  /* 59 癸亥 */ '깊은 물에 스며든 샘물 — 생각이 넓고 상상이 깊은 사람'
+];
+
+/* ---------- 십신 10종 (2027·분야별·월별 공용) ---------- */
+C.TG = {
+  '비견': {
+    group: '비겁', key: '나란히', tag: '내 pace를 세우는 힘',
+    work: '내 방식대로 판을 잡고 싶어지고, 동료와 어깨를 나란히 할 일이 생겨요. 내 몫을 분명히 말해 두면 편해져요.',
+    money: '들어오는 돈보다 나가는 돈이 먼저 눈에 띄어요. 같이 쓰는 돈의 몫을 정해 두면 새는 곳을 막을 수 있어요.',
+    love: '좋아하면 먼저 다가가고, 관계에서도 대등한 자리를 원해요. 내 속도만 앞서지 않게 상대의 호흡을 맞춰 보세요.',
+    health: '기운은 올라오는데 쉬는 걸 자꾸 미루게 돼요. 몸이 쓴 신호를 무시하지 말고 한 박자 쉬어 주세요.',
+    do: '내 몫과 목표를 종이에 적어 두기', avoid: '비교하며 속도만 올리기',
+    monthLine: '동료·경쟁과 나란히 서며 내 몫을 확인하는 달', monthKey: '나란히'
+  },
+  '겁재': {
+    group: '비겁', key: '겨루기', tag: '주변과 부딪히며 내 힘을 확인하는 힘',
+    work: '경쟁이나 협업이 부쩍 늘어요. 남의 속도에 맞추기보다 내 페이스를 지키는 게 먼저예요.',
+    money: '지출이 갑자기 커지거나, 보증·공동 지출에 엮이기 쉬워요. 큰 지출은 하루 재고 나서 정하세요.',
+    love: '사람들 사이에서 눈에 띄고 싶어지고, 감정이 앞서기 쉬워요. 서운함을 바로 말로 풀어 두는 게 안전해요.',
+    health: '무리하게 일정을 잡아 체력이 급하게 빠질 수 있어요. 잠과 식사 시간부터 지켜 주세요.',
+    do: '큰 지출은 하루 뒤에 다시 보기', avoid: '남의 일에 내 돈·시간을 겹쳐 쓰기',
+    monthLine: '사람과 부딪히며 내 페이스를 되찾는 달', monthKey: '겨루기'
+  },
+  '식신': {
+    group: '식상', key: '꺼내기', tag: '재주를 부드럽게 꺼내는 힘',
+    work: '하고 싶던 걸 하나씩 꺼내 보기 좋아요. 작게라도 시작하면 흐름이 따라와요.',
+    money: '재주가 수입으로 이어지기 좋아요. 크게 벌이기보다 꾸준히 쌓이는 쪽이 잘 맞아요.',
+    love: '표현이 자연스럽고, 좋아하는 마음이 상대에게 잘 전해져요. 편안한 자리에서 인연이 이어지기 좋아요.',
+    health: '기분이 좋아지면 컨디션도 따라 올라와요. 먹는 즐거움을 적당히 즐기되 과식은 조절하세요.',
+    do: '하던 재주를 작게 하나 꺼내 보기', avoid: '즐거운 일에만 몰두해 해야 할 일 미루기',
+    monthLine: '재주와 표현이 자연스럽게 열리는 달', monthKey: '꺼내기'
+  },
+  '상관': {
+    group: '식상', key: '표현', tag: '말과 아이디어로 판을 흔드는 힘',
+    work: '아이디어와 말이 풍성해지고, 기존 방식을 바꾸고 싶어져요. 한 번 다듬어 내면 반응이 좋아요.',
+    money: '재주와 센스로 돈이 들어오지만, 충동 지출도 함께 커져요. 쓸 돈과 모을 돈을 먼저 나누세요.',
+    love: '표현이 솔직하고 분위기를 이끌어요. 다만 말이 세지지 않게 상대의 반응을 한 번 확인하세요.',
+    health: '머리가 바빠지고 잠이 얕아질 수 있어요. 저녁에는 화면을 일찍 끄고 목과 눈을 쉬게 하세요.',
+    do: '아이디어는 하나만 골라 다듬기', avoid: '말로 앞서고 실행이 늦어지기',
+    monthLine: '말과 아이디어가 밖으로 드러나는 달', monthKey: '표현'
+  },
+  '편재': {
+    group: '재성', key: '기회', tag: '돈과 기회를 넓게 보는 힘',
+    work: '새로운 기회와 사람이 넓게 들어와요. 여러 길 중 가장 큰 하나에 먼저 힘을 실어 보세요.',
+    money: '들어오는 길이 넓어지지만 나가는 길도 함께 열려요. 씨앗돈을 먼저 떼어 두면 든든해요.',
+    love: '설레는 인연과 즐거운 약속이 늘어요. 가벼운 만남보다 오래 갈 사람에게 마음을 모아 보세요.',
+    health: '일정이 많아지고 몸을 혹사하기 쉬워요. 일정 사이에 회복 시간을 먼저 잡아 두세요.',
+    do: '들어온 돈의 10%는 먼저 떼어 두기', avoid: '기회를 다 쫓다가 하나도 못 잡기',
+    monthLine: '돈과 기회가 넓게 들어오는 달', monthKey: '기회'
+  },
+  '정재': {
+    group: '재성', key: '쌓기', tag: '차곡차곡 쌓는 힘',
+    work: '맡은 일을 성실히 해내고, 실속 있는 결과가 따라와요. 꾸준함이 곧 경쟁력이 돼요.',
+    money: '수입과 지출을 정리해 두면 든든해요. 적금·비상금처럼 남는 돈을 눈에 보이게 쌓아 보세요.',
+    love: '진중한 관계와 약속이 잘 어울려요. 말보다 행동으로 마음을 보여 주는 쪽이 통해요.',
+    health: '생활 리듬이 무너지지 않게 식사와 잠을 규칙적으로 챙기면 컨디션이 안정돼요.',
+    do: '고정 지출을 한 번 점검해 정리하기', avoid: '재고도 없이 큰돈을 한 곳에 넣기',
+    monthLine: '차곡차곡 쌓고 정리하는 달', monthKey: '쌓기'
+  },
+  '편관': {
+    group: '관성', key: '책임', tag: '책임을 지며 단단해지는 힘',
+    work: '책임과 과제가 먼저 눈에 들어와요. 다 떠안기보다 나눠 들고, 우선순위를 정하면 버틸 수 있어요.',
+    money: '돈보다 일과 책임이 앞서는 해요. 성과에 따른 보상은 계약·기록으로 남겨 두세요.',
+    love: '관계에 책임감이 생기고, 상대에게 기대는 것도 늘어요. 압박감을 혼자 담지 말고 말로 나눠 보세요.',
+    health: '긴장과 스트레스가 몸으로 올라오기 쉬워요. 숨을 길게 내쉬고 잠을 충분히 자세요.',
+    do: '해야 할 일의 우선순위를 세 개만 남기기', avoid: '혼자 다 떠안고 참기',
+    monthLine: '책임이 늘고 우선순위를 세우는 달', monthKey: '책임'
+  },
+  '정관': {
+    group: '관성', key: '방향', tag: '방향과 자리를 잡아 주는 힘',
+    work: '규칙과 약속을 지키면 나중이 편해져요. 공식적인 자리·자격·계약에 좋은 흐름이 와요.',
+    money: '안정적으로 들어오는 돈이 잘 지켜져요. 장기 저축이나 계획 지출이 잘 맞아요.',
+    love: '진지하고 안정된 관계로 가기 좋아요. 약속을 지키는 태도가 신뢰를 만들어요.',
+    health: '생활이 규칙적일 때 몸이 편해요. 정해진 시간에 먹고 자는 것만으로 컨디션이 잡혀요.',
+    do: '계약·서류는 한 번 더 확인하기', avoid: '남의 기대에 맞추느라 내 몫을 잊기',
+    monthLine: '방향이 잡히고 자리가 정리되는 달', monthKey: '방향'
+  },
+  '편인': {
+    group: '인성', key: '생각', tag: '생각을 깊게 하는 힘',
+    work: '혼자 정리하는 시간이 쌓이면 도움이 돼요. 새로운 관점과 공부가 아이디어로 이어져요.',
+    money: '돈보다 배움·준비에 쓰는 돈이 늘어요. 쓸 곳을 정해 두면 낭비를 줄일 수 있어요.',
+    love: '마음이 깊어지고 상대를 오래 살펴요. 생각만 쌓지 말고 한 번은 마음을 표현해 보세요.',
+    health: '머리가 복잡해지고 잠이 얕아질 수 있어요. 밤에 생각 정리 노트를 쓰고 일찍 눕는 게 좋아요.',
+    do: '생각은 세 줄만 적고 하나만 움직이기', avoid: '준비만 하다 시작을 미루기',
+    monthLine: '생각이 깊어지고 정리하는 달', monthKey: '생각'
+  },
+  '정인': {
+    group: '인성', key: '채움', tag: '배움과 회복으로 채우는 힘',
+    work: '배움·자격·문서와 인연이 있는 해요. 나를 채우는 공부가 일의 기반이 돼요.',
+    money: '큰 수입보다 지켜 주는 힘이 좋아요. 교육·건강처럼 오래 남는 곳에 쓰면 좋아요.',
+    love: '상대에게 기대고 싶고, 돌봄을 주고받는 관계가 잘 어울려요. 고마움을 말로 표현해 보세요.',
+    health: '쉬면 잘 회복되는 때예요. 충분히 자고, 몸을 따뜻하게 해 주면 컨디션이 올라와요.',
+    do: '배운 것을 한 줄이라도 기록하기', avoid: '편안함에 기대어 해야 할 일 미루기',
+    monthLine: '배움과 회복으로 나를 채우는 달', monthKey: '채움'
+  }
+};
+C.TG_ORDER = ['비견', '겁재', '식신', '상관', '편재', '정재', '편관', '정관', '편인', '정인'];
+
+/* ---------- 십신 그룹 5종 ---------- */
+C.GROUP = {
+  '비겁': {
+    work: '혼자서도 밀고 나가는 힘이 있어요. 내 방식이 분명한 만큼, 같이 하는 사람과 몫을 나누는 연습이 필요해요.',
+    asset: '내 페이스를 지키는 힘',
+    lack: '주변에 기대는 법이 서툴러서, 힘든 일도 혼자 감당하려다 지쳐요.',
+    job: '내 기준을 세울 수 있고 성과가 눈에 보이는 일, 동료와 어깨를 나란히 하는 일이 잘 맞아요.',
+    relation: '친구·동료처럼 대등한 관계가 편해요. 다만 내가 먼저 마음을 여는 데는 시간이 걸려요.'
+  },
+  '식상': {
+    work: '생각을 말이나 결과물로 꺼내는 데 능해요. 손으로 만들고, 보여주고, 알리는 일에서 힘이 나요.',
+    asset: '재주를 밖으로 꺼내는 표현력',
+    lack: '하고 싶은 건 많은데 마무리가 흩어지기 쉬워요. 하나를 골라 끝내는 힘을 길러 보세요.',
+    job: '기획·콘텐츠·교육·영업처럼 표현과 아이디어가 곧 성과가 되는 일이 잘 맞아요.',
+    relation: '말과 분위기로 사람을 끌어당겨요. 표현이 앞서 상대가 지치지 않게 한 박자 쉬어 주세요.'
+  },
+  '재성': {
+    work: '현실을 잘 보고, 사람과 돈의 흐름을 읽는 감각이 좋아요. 계획을 숫자로 바꾸는 데 강해요.',
+    asset: '현실을 읽고 기회를 잡는 감각',
+    lack: '챙길 게 많아 정작 내 몫과 쉬는 시간이 뒤로 밀려요.',
+    job: '사업·영업·관리·재무처럼 사람과 돈이 움직이는 현장, 결과가 숫자로 남는 일이 잘 맞아요.',
+    relation: '상대에게 잘해 주고 챙기는 편이에요. 다만 주는 만큼 바라지 않게 마음을 정리해 두세요.'
+  },
+  '관성': {
+    work: '책임감과 기준이 분명해요. 맡은 일을 끝내고, 조직 안에서 자리를 잡는 데 강해요.',
+    asset: '책임을 끝까지 지는 힘',
+    lack: '남의 기준과 기대에 맞추느라 정작 내가 원하는 걸 잊기 쉬워요.',
+    job: '공무·관리·법무·회계처럼 규칙과 책임이 분명한 일, 맡은 자리를 지키는 일이 잘 맞아요.',
+    relation: '관계에 책임을 지고, 약속을 중요하게 여겨요. 압박을 혼자 삼키지 말고 말로 꺼내 보세요.'
+  },
+  '인성': {
+    work: '배우고 정리하는 힘이 좋아요. 생각의 폭이 넓어, 복잡한 것을 구조로 만드는 데 강해요.',
+    asset: '배워서 내 것으로 만드는 흡수력',
+    lack: '생각과 준비가 길어져서 실행이 늦어지기 쉬워요. 작게라도 시작하는 게 약이 돼요.',
+    job: '연구·교육·상담·기획처럼 배움과 생각이 쌓여 결과가 되는 일이 잘 맞아요.',
+    relation: '상대의 마음을 잘 헤아리고 품어 줘요. 다만 혼자 있는 시간이 없으면 지쳐요.'
+  }
+};
+
+/* ---------- 일주(60갑자) 한 줄 별칭에서 인격 문장 만들기 ---------- */
+C.aliasOf = function (cycleIdx) { return C.ILJU_60[cycleIdx] || ''; };
+
+/* ---------- 2026 丙午 검증 문항 ---------- */
+C.Q2026_GAN = {
+  '비견': { q: '내 힘으로 밀어붙여 정한 일이 있고, 그 일이 내 자리를 다시 세워 줬다', why: '2026년 천간 丙이 내 일간에게 비견으로 들어와, 나를 앞세우고 내 몫을 지키려는 기운이 컸어요.' },
+  '겁재': { q: '주변과 견주다 지치거나, 예상치 못한 지출로 속이 쓰린 일이 있었다', why: '2026년 천간 丙이 겁재로 들어와, 사람과 돈이 오가는 자리에서 내 몫을 나눠야 하는 일이 많았어요.' },
+  '식신': { q: '하고 싶던 걸 꺼내 보니 반응이 좋아 기운이 났다', why: '2026년 천간 丙이 식신으로 들어와, 내 재주와 표현을 밖으로 꺼내는 기운이 잘 통했어요.' },
+  '상관': { q: '하고 싶은 말이 끝내 튀어나와, 뒤끝이 남은 일이 있었다', why: '2026년 천간 丙이 상관으로 들어와, 말과 아이디어가 앞서 주변과 부딪히는 순간이 생겼어요.' },
+  '편재': { q: '돈과 기회가 눈에 들어와 설레거나, 새는 지출이 신경 쓰였다', why: '2026년 천간 丙이 편재로 들어와, 기회와 지출의 폭이 넓어지는 해였어요.' },
+  '정재': { q: '수입과 지출을 정리해야겠다고 느낀 일이 있었다', why: '2026년 천간 丙이 정재로 들어와, 현실적인 돈의 흐름을 차분히 챙기게 되는 해였어요.' },
+  '편관': { q: '갑자기 맡게 된 책임이나 과제 때문에 숨이 막힌 적이 있었다', why: '2026년 천간 丙이 편관으로 들어와, 예상 밖의 책임과 압박이 밀려오는 자리가 있었어요.' },
+  '정관': { q: '자격·계약·직책처럼 공식적인 자리에서 방향이 잡힌 일이 있었다', why: '2026년 천간 丙이 정관으로 들어와, 규칙과 약속 안에서 내 자리가 정리되는 해였어요.' },
+  '편인': { q: '생각이 많아지고 잠이 얕아지거나, 새로운 공부에 빠져든 적이 있었다', why: '2026년 천간 丙이 편인으로 들어와, 혼자 정리하고 배우는 시간이 많아지는 해였어요.' },
+  '정인': { q: '배움·문서·자격처럼 나를 채워 주는 일에 기운이 쏠렸다', why: '2026년 천간 丙이 정인으로 들어와, 공부와 회복, 문서의 자리가 열리는 해였어요.' }
+};
+
+/* 2026 午(지지)와 내 지지의 관계 — branch index 0..11 */
+C.Q2026_WU = [
+  /* 子 */ { rel: '충(沖)', q: '일정이 갑자기 바뀌거나 주변과 부딪혀 마음이 급해진 일이 있었다', why: '2026년 지지 午가 내 子와 충(沖)으로 맞부딪혀, 흐름이 갑자기 꺾이거나 일정이 바뀌는 일이 있었어요.' },
+  /* 丑 */ { rel: '해(害)', q: '가까운 사이에서 서운한 일이 겉으로 잘 드러나지 않게 쌓였다', why: '2026년 지지 午가 내 丑과 해(害) 관계로, 가까운 사이의 서운함이 안으로 쌓이기 쉬운 해였어요.' },
+  /* 寅 */ { rel: '삼합(三合)', q: '새로운 사람과 기회가 자연스럽게 이어져 판이 커진 느낌이 있었다', why: '2026년 지지 午가 내 寅과 삼합(寅午戌)의 불 기운을 이뤄, 사람과 기회가 자연스럽게 이어졌어요.' },
+  /* 卯 */ { rel: '파(破)', q: '작은 오해가 마음에 걸려 관계가 어색해진 적이 있었다', why: '2026년 지지 午가 내 卯와 파(破) 관계로, 작은 오해가 관계의 틈으로 남기 쉬운 해였어요.' },
+  /* 辰 */ { rel: '인접', q: '사람들 사이에서 오가는 일이 늘고, 감정의 온도가 오르내렸다', why: '2026년 지지 午의 뜨거운 불 기운이 내 辰과 맞닿아, 사람 사이의 온도가 오르내리는 해였어요.' },
+  /* 巳 */ { rel: '같은 불', q: '의욕이 넘쳐 시작은 많은데, 중간에 체력이 급하게 떨어졌다', why: '2026년 지지 午가 내 巳와 같은 불 기운을 이뤄, 열정이 과열되고 체력 소모가 컸어요.' },
+  /* 午 */ { rel: '자형(自刑)', q: '혼자 같은 생각을 반복하며 마음이 지치거나 잠이 얕아졌다', why: '2026년 지지 午가 내 午와 겹쳐 자형(自刑)이 되며, 같은 생각을 반복하는 피로가 컸어요.' },
+  /* 未 */ { rel: '합(合)', q: '사람들과 어울릴 일이 늘고, 모임이나 협업에서 힘을 얻었다', why: '2026년 지지 午가 내 未와 합(午未合)을 이뤄, 사람과 어울리며 힘을 얻는 일이 많았어요.' },
+  /* 申 */ { rel: '인접', q: '할 일은 많은데 마음이 급해져, 몸이 먼저 피곤해졌다', why: '2026년 지지 午의 불 기운이 내 申의 쇠를 다듬듯, 긴장과 피로가 함께 오는 해였어요.' },
+  /* 酉 */ { rel: '인접', q: '디테일을 따지다 지치거나, 예민해져 잠들기 어려운 날이 있었다', why: '2026년 지지 午의 불길이 내 酉를 다그치듯, 예민함과 완성도에 대한 부담이 커졌어요.' },
+  /* 戌 */ { rel: '삼합(三合)', q: '새로운 사람과 기회가 자연스럽게 이어져 판이 커진 느낌이 있었다', why: '2026년 지지 午가 내 戌과 삼합(寅午戌)의 불 기운을 이뤄, 사람과 기회가 한데 모이는 해였어요.' },
+  /* 亥 */ { rel: '암합(暗合)', q: '겉으로는 조용한데 속마음이 복잡해지고, 숨은 일이 생겼다', why: '2026년 지지 午가 내 亥와 암합(午亥暗合)으로, 겉으로 드러나지 않는 일과 마음이 오가는 해였어요.' }
+];
+
+/* 2026 세 번째 문항 — 부족한 오행별 */
+C.Q2026_ELEM = [
+  /* 목 부족 */ { q: '새로운 걸 시작하려다 기운이 부쳐, 하던 일만 붙잡고 있었다', why: '내 사주에서 목 기운이 적은데, 2026년 화 기운이 목을 쓰며 더 바짝 말라, 새로 시작하는 힘이 부족했어요.' },
+  /* 화 부족 */ { q: '기분이 가라앉거나 의욕이 잘 안 올라와서, 나를 일으키는 데 시간이 걸렸다', why: '내 사주에서 화 기운이 적은데, 2026년 불이 겹쳐 오르다 꺾이며 기분의 기복이 컸어요.' },
+  /* 토 부족 */ { q: '식사나 잠자는 시간이 흐트러지고, 마음이 자주 붕 뜬 느낌이었다', why: '내 사주에서 토 기운이 적은데, 2026년 화가 토를 만들어 붙잡아 주지 못하며 생활 리듬이 흔들렸어요.' },
+  /* 금 부족 */ { q: '지출이 평소보다 빠르게 나가거나, 끝내지 못한 일이 쌓여 답답했다', why: '내 사주에서 금 기운이 적은데, 2026년 불이 금을 녹이듯 지출과 미완성 일이 쌓이기 쉬웠어요.' },
+  /* 수 부족 */ { q: '잠이 얕아지거나 머리가 무겁고, 쉬어도 개운하지 않은 날이 있었다', why: '내 사주에서 수 기운이 적은데, 2026년 불이 물을 말리며 잠과 회복의 기운이 모자랐어요.' }
+];
+
+/* =========================================================================
+   솔직사주 무료 맛보기 v3.0 — 콘텐츠 사전 (2) 2027 정미년
+   ========================================================================= */
+'use strict';
+
+/* 2027 丁未 — 일간 10종별 키워드·총운·왜 */
+C.Y2027 = [
+  /* 甲 상관·정재 */ {
+    kw: '말과 재주로 판을 넓히는 해',
+    sum: '그동안 참아 온 생각과 재주가 밖으로 나오기 좋은 해예요. 丁 상관이 표현과 기획의 문을 열고, 未 정재가 그 재주를 현실적인 소득으로 이어 주는 자리예요. 다만 말이 빨라질수록 주변과 부딪히기 쉬우니, 내뱉기 전에 한 번 다듬는 습관이 관건이에요.',
+    why: '2027년 천간 丁이 내 甲에게 상관으로, 지지 未의 본기 己가 정재로 들어와요. 재주가 밖으로 나가고 소득으로 이어지는 조합이에요.'
+  },
+  /* 乙 식신·편재 */ {
+    kw: '표현과 재물이 함께 열리는 해',
+    sum: '하고 싶던 걸 꺼내 놓으면 반응이 따라오는 해예요. 丁 식신이 내 안의 재주를 부드럽게 꺼내고, 未 편재가 그 재주를 기회와 수입으로 이어 줘요. 욕심이 앞서 지출이 커지지 않게, 들어오는 돈의 씨앗을 먼저 남겨 두면 한 해가 든든해져요.',
+    why: '2027년 천간 丁이 내 乙에게 식신, 지지 未의 본기 己가 편재로 들어와요. 표현하는 힘과 기회·재물이 나란히 서는 해예요.'
+  },
+  /* 丙 겁재·상관 */ {
+    kw: '내 힘을 확인하고 판을 키우는 해',
+    sum: '또래나 동료와 어깨를 나란히 하며 내 자리를 다시 재는 해예요. 丁 겁재가 경쟁과 협력을 함께 불러오고, 未 상관이 말과 아이디어를 밖으로 드러내요. 남과 비교하며 지치지 않도록 내 속도부터 챙기면 좋아요.',
+    why: '2027년 천간 丁이 내 丙에게 겁재, 지지 未의 본기 己가 상관으로 들어와요. 함께 겨루고 표현하는 기운이 큰 해예요.'
+  },
+  /* 丁 비견·식신 */ {
+    kw: '내 이름으로 우뚝 서는 해',
+    sum: '내가 기준이 되는 해예요. 丁 비견이 내 편과 내 자리를 불러 모으고, 未 식신이 내 재주를 차분히 꺼내 보여요. 고집이 세지는 만큼 남의 말을 듣는 여유를 한 숟갈 남겨 두면 관계가 편해져요.',
+    why: '2027년 천간 丁이 내 丁과 같은 비견, 지지 未의 본기 己가 식신으로 들어와요. 나를 세우고 재주를 내보이는 해예요.'
+  },
+  /* 戊 정인·겁재 */ {
+    kw: '배움이 사람을 부르는 해',
+    sum: '문서·공부·자격처럼 오래 남는 것을 손에 넣기 좋은 해예요. 丁 정인이 나를 채워 주고, 未 겁재가 함께할 사람을 데려와요. 배운 것을 혼자 쌓아 두지 말고 한 번 나눠 주면 기회가 더 커져요.',
+    why: '2027년 천간 丁이 내 戊에게 정인, 지지 未의 본기 己가 겁재로 들어와요. 나를 채워 주는 기운과 함께하는 사람이 들어오는 해예요.'
+  },
+  /* 己 편인·비견 */ {
+    kw: '생각이 깊어지고 내 자리를 세우는 해',
+    sum: '혼자 정리하는 시간이 힘이 되는 해예요. 丁 편인이 새로운 관점과 아이디어를 밀어 넣고, 未 비견이 내 자리를 단단하게 세워요. 생각만 깊어지지 않도록 작은 실행 하나를 곁들이면 좋아요.',
+    why: '2027년 천간 丁이 내 己에게 편인, 지지 未의 본기 己가 비견으로 들어와요. 생각과 나다움이 함께 단단해지는 해예요.'
+  },
+  /* 庚 정관·정인 */ {
+    kw: '방향이 잡히고 자리가 정리되는 해',
+    sum: '책임과 명분이 분명해지며 내 자리가 정리되는 해예요. 丁 정관이 나를 단단히 잡아 주고, 未 정인이 그 책임을 감당할 힘을 채워 줘요. 규칙을 숨기지 말고 그대로 지키면 오히려 마음이 편해져요.',
+    why: '2027년 천간 丁이 내 庚에게 정관, 지지 未의 본기 己가 정인으로 들어와요. 책임과 채움이 함께 들어오는 해예요.'
+  },
+  /* 辛 편관·편인 */ {
+    kw: '결정 앞에서 다듬어지는 해',
+    sum: '예민함이 커지지만 그만큼 감각이 또렷해지는 해예요. 丁 편관이 나를 압박해 단단하게 다듬고, 未 편인이 깊은 생각으로 받쳐 줘요. 압박이 클 땐 혼자 삼키지 말고 믿는 사람의 기준을 하나만 빌려 보세요.',
+    why: '2027년 천간 丁이 내 辛에게 편관, 지지 未의 본기 己가 편인으로 들어와요. 다듬어지는 압박과 깊은 생각이 함께 오는 해예요.'
+  },
+  /* 壬 정재·정관 */ {
+    kw: '차곡차곡 쌓이고 자리가 잡히는 해',
+    sum: '수입과 책임이 함께 자리를 잡는 해예요. 丁 정재가 현실적인 돈의 흐름을 만들고, 未 정관이 그 돈을 지킬 규칙과 자리를 세워 줘요. 들어오는 것과 나가는 곳을 적어 보면 한 해가 든든해져요.',
+    why: '2027년 천간 丁이 내 壬에게 정재, 지지 未의 본기 己가 정관으로 들어와요. 재물과 책임이 나란히 들어오는 해예요.'
+  },
+  /* 癸 편재·편관 */ {
+    kw: '기회가 넓게 열리고 결단이 필요한 해',
+    sum: '여러 곳에서 기회가 들어오는 해예요. 丁 편재가 새로운 돈의 자리를 열고, 未 편관이 책임과 변화를 함께 들여와요. 이리저리 벌리다 지치지 않도록 가장 큰 기회 하나를 먼저 붙잡아 보세요.',
+    why: '2027년 천간 丁이 내 癸에게 편재, 지지 未의 본기 己가 편관으로 들어와요. 기회와 변화가 함께 들어오는 해예요.'
+  }
+];
+
+/* 2027 컨디션 — 일간 오행별 */
+C.HEALTH2027 = [
+  /* 목 */ { t: '표현하고 챙기느라 기운이 밖으로 많이 나가는 해예요. 목·눈·근육이 뻣뻣해지지 않게, 저녁에는 화면을 끄고 어깨와 목을 풀어 주세요.', do: '저녁 10분 목·어깨 스트레칭', avoid: '피곤한데 커피로 버티기' },
+  /* 화 */ { t: '불이 겹쳐 열이 오르기 쉬워요. 잠이 얕아지거나 얼굴이 달아오르지 않게, 카페인과 늦은 밤 자극을 줄여 보세요.', do: '낮에는 햇볕, 자기 전 수분 한 잔', avoid: '밤늦게 화면·커피로 깨어 있기' },
+  /* 토 */ { t: '흙이 겹쳐 몸이 무겁고 소화가 더뎌지기 쉬워요. 저녁은 가볍게 먹고, 식후 10분 걷기를 붙여 보세요.', do: '식후 10분 천천히 걷기', avoid: '야식·과식으로 속을 더부룩하게 두기' },
+  /* 금 */ { t: '불이 쇠를 다듬듯 긴장이 길게 남기 쉬워요. 호흡과 피부가 예민해지지 않게, 중간중간 숨을 길게 내쉬어 주세요.', do: '한 시간에 한 번 깊은 호흡 5번', avoid: '긴장한 채 턱·어깨에 힘주기' },
+  /* 수 */ { t: '흙이 물길을 막듯 하체가 무겁고 피로가 쌓이기 쉬워요. 물을 자주 마시고, 자기 전 족욕으로 물길을 열어 주세요.', do: '자기 전 10분 족욕·물 한 잔', avoid: '오래 앉아 있어 다리가 붓게 두기' }
+];
+
+/* 분야별 할 것 / 조심할 것 (돈·관계는 그룹별, 일은 십신별 C.TG 사용) */
+C.MONEY_DO = {
+  '비겁': { do: '들어온 돈의 10%는 먼저 떼어 두기', avoid: '같이 쓰는 돈·보증에 쉽게 응하기' },
+  '식상': { do: '재주로 번 돈은 따로 통장에 모으기', avoid: '기분 따라 충동 지출하기' },
+  '재성': { do: '고정 지출을 한 번 점검해 정리하기', avoid: '기회가 보인다고 다 벌이기' },
+  '관성': { do: '계약·성과는 기록으로 남겨 두기', avoid: '성과 없이 책임만 떠안기' },
+  '인성': { do: '배움에 쓰는 돈은 한도 정해 쓰기', avoid: '준비만 하며 돈을 묶어 두기' }
+};
+C.LOVE_DO = {
+  '비겁': { do: '서운함은 그날 안에 짧게 말해 두기', avoid: '내 속도만 앞세워 상대를 기다리게 하기' },
+  '식상': { do: '좋아하는 마음은 말과 행동으로 보여 주기', avoid: '말이 세져 상대의 기색을 놓치기' },
+  '재성': { do: '오래 갈 사람에게 마음과 시간을 모으기', avoid: '가벼운 만남을 넓히기만 하기' },
+  '관성': { do: '관계의 약속을 가볍게 잡지 않기', avoid: '책임감을 혼자 삼키며 지치기' },
+  '인성': { do: '고마움을 한 번은 소리 내어 표현하기', avoid: '생각만 하다 마음을 놓치기' }
+};
+
+/* 월별 짧은 조언 — 십신별 한 줄 (월별 상세 본문 보조) */
+C.TG_MONTH_TIP = {
+  '비견': '내 몫을 분명히 해 두면 편한 달',
+  '겁재': '큰 지출과 비교를 한 박자 늦추면 편한 달',
+  '식신': '재주를 하나 꺼내 보기 좋은 달',
+  '상관': '말을 다듬으면 반응이 좋아지는 달',
+  '편재': '기회를 넓게 보되 씨앗돈은 남길 달',
+  '정재': '수입과 지출을 적어 두기 좋은 달',
+  '편관': '우선순위 세 개만 남기면 버틸 달',
+  '정관': '약속과 서류를 한 번 더 확인할 달',
+  '편인': '혼자 정리하는 시간이 약이 되는 달',
+  '정인': '배우고 쉬며 채우기 좋은 달'
+};
+
+/* 연애 티저 — 일지 십신별 */
+C.SPOUSE_PALACE = {
+  '비견': '배우자 자리(일지)에 나와 같은 기운이 앉아 있어요. 연애에서도 서로 대등한 자리를 원하고, 내 페이스를 지키려는 쪽이에요.',
+  '겁재': '배우자 자리에 겨루는 기운이 앉아 있어요. 끌림은 빠르지만, 감정이 앞서 주도권 다툼이 생기기 쉬운 자리예요.',
+  '식신': '배우자 자리에 표현하는 기운이 앉아 있어요. 좋아하는 마음을 편안하게 드러내고, 상대를 편하게 해 주는 쪽이에요.',
+  '상관': '배우자 자리에 말과 재치의 기운이 앉아 있어요. 연애할 때 내가 분위기를 이끄는 쪽이라, 말이 세지지 않게만 챙기면 좋아요.',
+  '편재': '배우자 자리에 기회와 설렘의 기운이 앉아 있어요. 인연이 넓게 들어오는 대신, 마음이 어디에 오래 머무는지가 관건이에요.',
+  '정재': '배우자 자리에 차곡차곡 쌓는 기운이 앉아 있어요. 진중하게 오래 가는 관계를 원하고, 말보다 행동으로 마음을 보여요.',
+  '편관': '배우자 자리에 책임과 긴장의 기운이 앉아 있어요. 관계에 무게를 두는 만큼, 혼자 압박을 삼키지 않는 게 중요해요.',
+  '정관': '배우자 자리에 방향과 약속의 기운이 앉아 있어요. 관계를 공식적이고 안정적으로 이끌고 싶어 하는 자리예요.',
+  '편인': '배우자 자리에 생각이 깊어지는 기운이 앉아 있어요. 상대를 오래 살피고 마음을 잘 안 여는 대신, 한번 열면 깊어지는 자리예요.',
+  '정인': '배우자 자리에 채워 주는 기운이 앉아 있어요. 돌봄을 주고받고, 기대고 싶은 마음이 큰 자리예요.'
+};
+
+/* =========================================================================
+   솔직사주 무료 맛보기 v3.0 — 콘텐츠 사전 (3) 생활 장면·재물·FAQ
+   ========================================================================= */
+'use strict';
+
+/* 일간 10종 — 겉으로 보이는 나 vs 실제 나 (생활 장면) */
+C.SCENE = [
+  { // 甲
+    out: '회의에서 먼저 방향을 정리해 주는 사람',
+    in: '정해 둔 방향이 틀렸다 싶으면 밤새 머릿속으로 다시 계산해요',
+    meet: '결론부터 말하고 근거는 뒤에 붙여요',
+    msg: '답장이 짧고 단정해요. 바쁜 게 아니라 이미 정리가 끝나서예요',
+    spend: '필요한 것에는 크게 쓰고, 사소한 데는 인색해요',
+    night: '낮에 못 정한 일을 혼자 다시 곱씹으며 잠을 미뤄요'
+  },
+  { // 乙
+    out: '누가 물어보면 부드럽게 맞춰 주는 사람',
+    in: '속으로는 이미 여러 경우의 수를 다 계산해 둬요',
+    meet: '바로 반대하지 않고 돌려 말하며 분위기를 봐요',
+    msg: '답장 전에 문장을 몇 번 고쳐요. 짧게 보내도 오래 고민해요',
+    spend: '사람 때문에 쓰는 돈이 많고, 내 몫은 뒤로 밀어요',
+    night: '낮에 괜찮다던 일이 밤에 떠올라 혼자 정리해요'
+  },
+  { // 丙
+    out: '어디서든 분위기를 밝히는 사람',
+    in: '웃고 있어도 속으로는 나만 이렇게 힘든 건가 묻고 있어요',
+    meet: '말하면서 정리돼요. 말하는 중에 답이 나와요',
+    msg: '빠르고 길게 써요. 감정이 그대로 묻어나요',
+    spend: '기분이 좋으면 흔쾌히 쓰지만, 기분이 꺾이면 갑자기 아껴요',
+    night: '낮의 열기가 가시면 갑자기 지쳐서 아무것도 못 해요'
+  },
+  { // 丁
+    out: '조용하고 은은하게 분위기를 읽는 사람',
+    in: '겉은 잔잔한데 속은 촛불처럼 계속 타고 있어요',
+    meet: '상대 기분을 먼저 살피고 내 의견은 뒤에 꺼내요',
+    msg: '답장을 오래 고민하고, 서운함은 짧게 남겨요',
+    spend: '분위기와 선물, 예쁜 것에 지출이 가요',
+    night: '혼자만의 시간에 마음이 깊어지고, 화가 잠깐 확 올라요'
+  },
+  { // 戊
+    out: '어떤 일이든 다 받아 주는 사람',
+    in: '다 받아 주지만 속으로는 이걸 왜 나만 하는지 생각해요',
+    meet: '일단 다 듣고 마지막에 정리해서 말해요',
+    msg: '답장이 느린 게 아니라 책임질 말만 쓰려고 고민해요',
+    spend: '큰 지출은 신중하고, 사람 챙기는 데는 아끼지 않아요',
+    night: '누우면 낮에 미뤄 둔 걱정이 몰려와요'
+  },
+  { // 己
+    out: '챙길 사람 챙기며 현실적인 사람',
+    in: '속으로는 손익을 빠르게 계산하고 지친 마음을 숨겨요',
+    meet: '분위기를 맞추면서도 실속은 놓치지 않아요',
+    msg: '길게 설명하고, 마음에 없는 말도 다듬어 써요',
+    spend: '가족과 가까운 사람에게 쓰는 돈은 아깝지 않아요',
+    night: '남 챙기다 놓친 내 몫을 세어 보며 서운해져요'
+  },
+  { // 庚
+    out: '옳고 그름이 분명하고 결단이 빠른 사람',
+    in: '단호해 보여도 결정 전에 조용히 많이 검토해요',
+    meet: '돌려 말하지 않고 핵심부터 꺼내요',
+    msg: '짧고 명확하게 써요. 서운하면 말투가 차가워져요',
+    spend: '필요한 것만 산다지만 장비와 취미에는 크게 써요',
+    night: '낮에 참은 말을 혼자 정리하다 잠들기까지 길어요'
+  },
+  { // 辛
+    out: '감각 좋고 섬세한 사람',
+    in: '겉은 깔끔한데 속은 예민함과 자존심이 계속 움직여요',
+    meet: '디테일을 먼저 보고, 어긋나면 마음에 담아 둬요',
+    msg: '완성도 높게 쓰려다 답장이 늦어져요',
+    spend: '디자인과 품질, 브랜드에 지출이 가요. 싸구려는 못 견뎌요',
+    night: '낮에 들은 말 한마디를 오래 곱씹어요'
+  },
+  { // 壬
+    out: '시원하고 스케일이 큰 사람',
+    in: '흐름에 맡기는 듯하지만 머릿속은 여러 갈래로 돌고 있어요',
+    meet: '큰 그림부터 말하고 세부는 그때그때 맞춰요',
+    msg: '의외로 답장이 늦거나 짧아요. 생각날 때 몰아서 해요',
+    spend: '경험과 여행, 사람에 쓰는 돈은 아끼지 않아요',
+    night: '밤에 아이디어가 몰려와서 잠을 설칠 때가 있어요'
+  },
+  { // 癸
+    out: '조용하고 차분한 사람',
+    in: '겉은 잔잔한데 머릿속에는 늘 작은 소리가 많아요',
+    meet: '분위기를 먼저 읽고, 마음에 들면 그때 말을 꺼내요',
+    msg: '짧게 쓰려다 오래 고민하고, 답장이 늦어 자주 미안해해요',
+    spend: '작은 것에 아끼고, 마음에 든 것 하나에는 과감해요',
+    night: '잠자리에 누우면 생각이 꼬리에 꼬리를 물어요'
+  }
+];
+
+/* 부족한 오행별 — 돈을 다루는 습관 한 줄 */
+C.MONEY_HABIT = [
+  '목 기운이 적어 계획을 세우는 힘이 약해요. 수입이 들어오는 날 자동이체로 먼저 떼어 두세요.',
+  '화 기운이 적어 돈을 굴리는 열정이 약해요. 수입의 용도를 종이에 적어 눈에 보이게 두세요.',
+  '토 기운이 적어 어려울 때 버티는 힘이 약해요. 생활비 3개월 치 비상금부터 만들어 두세요.',
+  '금 기운이 적어 정리하는 기운이 약해요. 카드값·구독료·고정 지출부터 정리해 보세요.',
+  '수 기운이 적어 흐름을 읽는 힘이 약해요. 한 달 수입과 지출을 적어 흐름을 눈으로 보세요.'
+];
+
+/* 과한 오행별 — 피하면 좋은 환경 한 줄 */
+C.ENV_AVOID = [
+  '혼자 앞장서서 밀어붙여야 하는 환경',
+  '감정 소모가 크고 자극이 많은 환경',
+  '책임만 늘고 틀은 굳은 환경',
+  '규칙과 평가가 지나치게 날카로운 환경',
+  '끝없이 새로 시작만 해야 하는 환경'
+];
+
+
+/* 계산 기준 접기 문구 */
+C.CALC_NOTES = [
+  '절기: 한국천문연구원(KASI) 「24기 입기 시각(1920-2100), 2026-12-17 판」 중 12절의 입기 시각을 분 단위로 내장해 반영했어요. (예: 2024 경칩 3.5 11:23 · 청명 4.4 16:02 / 2025 입춘 2.3 23:10 · 경칩 3.5 17:07 · 입추 8.7 14:52 · 백로 9.7 17:52)',
+  '년주는 그 해 입춘 입기 시각, 월주는 12절(소한·입춘·경칩·청명·입하·망종·소서·입추·백로·한로·입동·대설) 입기 시각을 기준으로 정해요.',
+  '일주는 그레고리력 율리우스일 기준으로 계산해요. 밤 11시대(23시) 출생은 자시 경계라 다음 날 일주(조자시)로 계산해요.',
+  '태어난 시간을 모르면 낮 12시 기준으로 절기를 판정하고 시주는 계산하지 않아요(6글자). 시간을 넣으면 시주까지 8글자로 계산해요.',
+  '진태양시(출생지 경도 보정)와 과거 서머타임·표준자오선 변경(1954~1961년 UTC+8:30 등)은 반영하지 않았어요. KASI 입기 시각 표도 같은 기준이에요.',
+  '지장간 가중치: 세 글자 지지는 여기 0.1 · 중기 0.3 · 본기 0.6, 두 글자 지지는 여기 0.25 · 본기 0.75로 계산해요.',
+  '신강/신약 지수는 득령·득지·득세·득시 4항목을 가중 합산한 이 사이트의 0~100 점수예요. 인구 분포 백분위가 아니에요.',
+  '성별을 입력하면 대운의 순행·역행과 대운수(3일=1년)를 계산해요. 성별은 대운 방향을 정할 때만 쓰여요.',
+  '음력 생일은 받지 않아요. 양력 생일만 입력해 주세요.'
+];
+
+
+/* =========================================================================
+   솔직사주 풀 리포트 (BETA v0.9) — 심층 콘텐츠 사전 D
+   · 모든 문장은 브라우저 안에서만 쓰이고 전송되지 않아요.
+   · 단정·과장 표현(무조건 / 100% / 반드시) 없이 참고용으로만 씁니다.
+   ========================================================================= */
+'use strict';
+
+var D = {};
+
+D.LEGAL = '오락·참고용 풀이이며 의료·법률·투자 등 중대한 결정의 근거가 아닙니다.';
+
+D.TOPICS = [
+  { key: '종합', label: '종합', line: '전체 흐름을 한 번에' },
+  { key: '연애·인연', label: '연애·인연', line: '연애 스타일과 인연의 결' },
+  { key: '재물·직장', label: '재물·직장', line: '돈이 모이는 방식과 일의 결' },
+  { key: '2027년 흐름', label: '2027년 흐름', line: '정미년 열두 달의 흐름' }
+];
+
+/* ---------- 12운성 ---------- */
+D.STAGES = ['장생', '목욕', '관대', '건록', '제왕', '쇠', '병', '사', '묘', '절', '태', '양'];
+D.STAGE_START = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3]; // 甲亥 乙午 丙寅 丁酉 戊寅 己酉 庚巳 辛子 壬申 癸卯
+
+/* ---------- 일간 10종 심층 ---------- */
+D.STEM = [
+  { // 甲
+    kw: '방향이 서면 끝까지 가는 큰 나무 — 느려도 뿌리가 깊은 사람',
+    out: '어떤 자리에서든 "그래서 뭐가 먼저냐"를 정리해 주는 사람으로 보여요. 말이 짧고 태도가 곧아서 주변이 쉽게 기대를 걸어요.',
+    in: '겉은 태연한데 속에서는 이미 몇 번이고 판을 다시 그려요. 방향이 흔들리면 잠을 줄여서라도 답을 내려 하고, 그 과정을 남에게 잘 말하지 않아요.',
+    strength: ['시작한 일을 끝까지 끌고 가는 책임감', '복잡한 상황을 한 줄로 정리하는 판단', '말보다 원칙으로 신뢰를 쌓는 태도'],
+    drain: ['내 방향이 분명해 보일수록 남의 속도를 재촉하게 돼서, 같이 일한 사람이 지쳐요', '도움을 청하기 전에 혼자 해결하려다, 결정적인 순간에 혼자 과부하가 걸려요'],
+    pattern: '한번 내린 결론을 스스로 바꾸기 어려워서, 틀린 방향을 알아채고도 늦게 갈아타는 편이에요. 반대로 방향을 자주 바꾸면 주변이 신뢰를 놓지 못해요.',
+    loveStyle: '좋아하면 내 사람으로 정해 두고 오래 가는 쪽이에요. 표현이 화려하진 않지만, 상대의 일정과 목표를 기억하고 조용히 챙겨요.',
+    attract: '내가 흔들릴 때 자리 잡아 주지 않고도 자기 일을 묵묵히 해내는, 자기 세계가 또렷한 사람',
+    tired: '말을 돌려서 하고, 결정을 미루며, 내가 세운 계획을 계속 흔드는 사람',
+    loveScene: '상대가 퇴근 후 힘든 얘기를 꺼내면, 위로보다 해결책부터 꺼내다가 "그 말이 아니야"라는 말을 들어요.',
+    loveAdvice: '상대가 해결이 필요한 게 아니라 들어 주길 바라는 순간을 구분해서, 답을 내기 전에 "많이 힘들었겠다" 한 줄을 먼저 꺼내 보세요.',
+    moneyIn: '내가 만든 실력과 자리에서 꾸준히 들어와요. 한 번 신뢰를 얻으면 오래가는 거래처와 소득이 붙어요.',
+    moneyOut: '사람과 미래를 위한 씨앗돈은 잘 쓰는데, 내 일상의 작은 편의는 뒤로 미루다 몰아서 쓰게 돼요. 동료·가족 문제에 책임감으로 나서는 지출이 구멍이 돼요.',
+    workFit: '내가 기준을 세우고 판을 키울 수 있는 기획·사업·조직의 장, 오래 키워야 결과가 나오는 일',
+    career: '2026년이 버티고 뿌리내리는 해였다면, 2027년은 그 뿌리에서 뻗은 가지를 밖에 보여 주는 해예요. 새 일을 하나 더 벌이기보다 이미 가진 것을 다듬어 이름 붙이는 쪽이 남는 해예요. 계약·단가·역할은 문서로 남겨 두세요.',
+    final: '겉은 담담하고 속은 뜨거운 사람. 밀고 나가는 힘은 이미 충분하니, 남의 속도를 기다리는 인내가 붙으면 훨씬 멀리 가요.'
+  },
+  { // 乙
+    kw: '바람에 휘어도 뿌리는 놓지 않는 덩굴 — 부드럽게 길을 찾는 사람',
+    out: '누가 물어보면 부드럽게 맞춰 주고, 어색한 자리도 그럴듯하게 넘기는 사람으로 보여요. 강하게 밀기보다 분위기를 읽어 자리를 잡아요.',
+    in: '속에서는 여러 경우의 수를 이미 계산해 두고, 그중 아무것도 말하지 않아요. 표현을 고르느라 혼자 피곤해지고, 서운함은 오래 담아 둬요.',
+    strength: ['막힌 곳을 돌아갈 길을 찾아내는 유연함', '상대의 기분 변화를 빠르게 읽는 눈치', '사람을 잇고 분위기를 부드럽게 만드는 힘'],
+    drain: ['거절하지 못해서 생긴 부탁이 쌓이면, 나중에 혼자 감당하다 지쳐요', '표정과 말투를 맞추느라 기운을 다 써서, 혼자 있는 시간이 없으면 마음이 바싹 말라요'],
+    pattern: '괜찮은 척 하다가 한계에 닿으면 갑자기 연락이 끊기거나 자리를 피하는 편이에요. 그전에 작게라도 싫은 말을 해 두는 게 안전해요.',
+    loveStyle: '상대의 사정을 먼저 헤아리고 맞춰 주는 쪽이에요. 좋아하는 마음은 크지만, 그 마음을 다 보여 주기 전에 상대가 얼마나 나를 생각하는지 오래 살펴요.',
+    attract: '표현이 분명하고 내 마음을 흔들지 않으면서, 내가 말을 꺼낼 때까지 기다려 줄 수 있는 사람',
+    tired: '기분대로 밀어붙이고, 내가 맞춰 주는 속도를 당연하게 여기며, 서운함을 말해도 예민하다고 넘기는 사람',
+    loveScene: '하고 싶은 말이 있어도 상대가 피곤해 보이면 다음으로 미루고, 그러다 그 말이 필요 없어진 뒤에 혼자 서운해해요.',
+    loveAdvice: '하고 싶은 말은 안 해도 되는 말이 아니에요. 길게 설명하지 말고, 짧게 "그때 나는 이랬어" 한 문장으로 그날 안에 꺼내 보세요.',
+    moneyIn: '재주와 사람 사이에서 기회가 들어와요. 내가 직접 밀기보다, 나를 좋게 봐 주는 사람을 통해 일과 소득이 이어지는 결이에요.',
+    moneyOut: '사람 때문에 쓰는 돈이 많고, 내 몫은 뒤로 밀려요. 분위기와 선물, 예쁜 것에 지출이 가고, 거절 못 한 부탁이 돈으로 바뀌기도 해요.',
+    workFit: '기획·콘텐츠·교육·상담처럼 사람과 감각을 다루며, 남의 시스템을 부드럽게 좋아지게 만들 수 있는 일',
+    career: '2027년은 꺼내 놓으면 반응이 오는 해예요. 오래 다듬기만 해 온 재주가 있으면 작게라도 밖에 보여 주세요. 다만 욕심이 앞서 지출이 커지지 않게, 들어오는 돈의 씨앗부터 남겨 두세요.',
+    final: '부드럽다는 말을 듣지만, 실제로는 누구보다 오래 버티는 사람. 남을 맞춰 주느라 쓰는 기운을 내 몫에도 조금 나눠 주세요.'
+  },
+  { // 丙
+    kw: '한낮의 해처럼 사람을 데우고 분위기를 밝히는 사람',
+    out: '어디서든 먼저 말을 걸고, 웃고, 분위기를 환하게 만드는 사람으로 비춰요. 감정이 얼굴에 그대로 나와서 주변도 내 컨디션을 쉽게 읽어요.',
+    in: '웃고 있어도 속으로는 "나만 이렇게 힘든 건가" 묻고 있어요. 기세가 꺾이면 갑자기 아무것도 하기 싫어지고, 그 상태를 남에게 잘 보이지 않으려 해요.',
+    strength: ['사람과 장소를 데우는 눈에 보이는 에너지', '말하면서 생각을 정리하는 표현력', '분위기가 가라앉을 때 먼저 나서는 용기'],
+    drain: ['에너지를 밝히는 데 쓰느라, 집에 돌아오면 탈진해 아무것도 못 해요', '밝은 모습을 기대하는 주변의 시선 때문에 힘든 걸 힘들다고 말하기 어려워요'],
+    pattern: '기분이 좋을 때 크게 약속을 잡고, 기분이 꺾이면 그 약속을 버거워하는 편이에요. 약속은 지킬 수 있는 만큼만 잡아 두세요.',
+    loveStyle: '좋아하면 티가 다 나고, 먼저 다가가 분위기를 데워요. 연애에서도 같이 웃고 떠들 수 있는 관계를 원해요.',
+    attract: '내 열기를 웃으며 받아 주면서, 내가 기운이 없을 때는 조용히 곁에 있어 주는 사람',
+    tired: '내 밝음만 가져다 쓰고, 내가 지칠 때는 자리를 피하거나 무관심해지는 사람',
+    loveScene: '데이트 중에 내가 갑자기 말수가 줄고 지치면, 상대는 화난 줄 알고 어색해지고 나는 설명할 기운조차 없어져요.',
+    loveAdvice: '기운이 빠지면 그 자리에서 "지금은 좀 지쳐서 조용히 있고 싶어"라고 짧게 말해 두세요. 이유를 길게 설명하지 않아도 돼요.',
+    moneyIn: '사람과 기회를 따라 돈이 들어와요. 내 이름과 얼굴이 알려질수록 소득의 길이 넓어지는 결이에요.',
+    moneyOut: '기분이 좋으면 흔쾌히 쓰고, 남한테 먼저 베푸는 지출이 커요. 흥이 오르면 계획에 없던 지출이 생겨요.',
+    workFit: '사람 앞에 서서 알리고 기획하고 분위기를 이끄는 일 — 영업·콘텐츠·강의·행사처럼 내 기세가 곧 성과가 되는 자리',
+    career: '2027년은 내 힘을 확인하고 판을 키우는 해예요. 동료·또래와 어깨를 나란히 하거나 새 사람과 판을 열 기회가 와요. 남과 비교하며 지치지 않게 내 속도를 먼저 챙기세요.',
+    final: '주변을 밝히는 사람이지만 정작 자기 어두운 시간은 혼자 견디는 사람. 지친 날은 해도 지고 달도 뜨는 법이에요.'
+  },
+  { // 丁
+    kw: '촛불처럼 은은하게 오래 비추는 사람',
+    out: '조용하고 잔잔해서, 사람들 사이에서 분위기를 먼저 읽고 내 의견은 뒤에 꺼내요. 말수가 적어도 눈치는 빠르고, 상대의 기분 변화를 잘 알아채요.',
+    in: '겉은 잔잔한데 속은 촛불처럼 계속 타고 있어요. 감정을 안으로 삭여 두다가, 한계에 닿으면 한 번에 확 터뜨려요.',
+    strength: ['분위기와 사람 마음을 읽어 내는 섬세함', '좁은 현장에서 오래 빛을 내는 끈기', '한번 마음을 연 사람에게 끝까지 깊어지는 진심'],
+    drain: ['사람들 사이에서 분위기를 맞추느라, 모임이 끝나면 혼자 오래 쉬어야 해요', '서운함을 말하지 않고 담아 두느라 같은 장면을 밤에 몇 번이고 곱씹어요'],
+    pattern: '참다가 한 번에 터뜨리면 상대는 갑자기 왜 그러는지 당황해요. 터지기 전에 세 번에 한 번은 작게 말해 두는 연습이 필요해요.',
+    loveStyle: '한 사람을 오래 깊이 바라보고, 기억하고, 작게 챙겨요. 화려한 표현보다 분위기와 선물, 예쁜 디테일로 마음을 보여요.',
+    attract: '내 감정을 재촉하지 않고, 내가 말을 꺼내기를 조용히 기다려 주고, 사소한 걸 기억해 주는 사람',
+    tired: '말과 행동이 큰 사람, 내 서운함을 별일 아니라고 넘기며 분위기만 맞추라고 요구하는 사람',
+    loveScene: '서운한 일이 있어도 그 자리에서 말하지 않고, 며칠 뒤 비슷한 일이 또 생기면 쌓인 게 한 번에 나와요.',
+    loveAdvice: '서운함은 "그때 그 말이 나를 이렇게 만들었어"처럼 그 장면 하나만 짧게 말해 보세요. 쌓아 두면 상대는 이유를 알 기회를 잃어요.',
+    moneyIn: '좁지만 단단한 길에서 돈이 들어와요. 한 번 신뢰한 곳, 오래 한 일, 사람이 추천해 주는 자리에서 소득이 붙어요.',
+    moneyOut: '분위기와 선물, 예쁜 것에 지출이 가요. 기분이 낮을 때 위로 삼아 쓰는 작은 지출이 쌓이는 구멍이에요.',
+    workFit: '한 분야를 깊게 파고드는 일 — 연구·디자인·상담·기획처럼 시간이 쌓여 빛이 나는 자리',
+    career: '2027년은 내 이름으로 서는 해예요. 내 편과 내 자리를 불러 모으는 기운이 있으니, 내 기준을 세워 보여 주되 남의 말을 듣는 여유를 한 숟갈 남겨 두세요.',
+    final: '은은하지만 오래 가는 사람. 불꽃처럼 한 번 타고 꺼지기보다 등불처럼 오래 비추는 쪽이에요.'
+  },
+  { // 戊
+    kw: '큰 산처럼 묵직하게 자리를 지키는 사람',
+    out: '무슨 일이든 일단 받아 주고, 쉽게 흔들리지 않는 사람으로 보여요. 말이 느긋하고 태도가 안정적이라 주변이 기대를 걸어요.',
+    in: '다 받아 주지만 속으로는 "이걸 왜 나만 하는 거지" 생각하고 있어요. 걱정을 안고 밤에 누우면 낮에 미뤄 둔 것들이 몰려와요.',
+    strength: ['어려운 자리를 버티며 중심을 잡는 안정감', '사람을 받아 안고 오래 함께 가는 그릇', '말보다 행동으로 신뢰를 쌓는 묵직함'],
+    drain: ['다 떠안는 게 습관이어서, 정작 내가 도움이 필요할 때 아무에게도 말을 못 해요', '사람들 앞에서 중심을 잡아 주느라, 모임이 끝나면 이유 없이 지쳐 있어요'],
+    pattern: '한번 굳은 생각은 잘 바꾸지 않아서, 상황이 바뀌었는데도 오래된 방식을 고집하는 편이에요. "한 번만 다시 계산해 보자"고 스스로에게 허락해 주세요.',
+    loveStyle: '말보다 행동으로 챙기고, 관계를 오래 유지하는 쪽이에요. 상대가 어려울 때 조용히 곁을 지키는 방식으로 마음을 보여요.',
+    attract: '내 무거운 자리를 가볍게 만들어 주면서, 나에게 기대어 짐을 지우지 않는 사람',
+    tired: '속도만 재촉하고, 내 묵묵함을 당연하게 여기며, 결정을 자꾸 나에게만 미루는 사람',
+    loveScene: '상대가 고민을 털어놓으면 다 들어 주고 다 해결해 주려다, 정작 내 고민은 끝내 말하지 않아요.',
+    loveAdvice: '들어 주는 만큼 나도 한 번은 "나도 이런 게 힘들어"라고 꺼내 보세요. 관계는 받는 것만으로도 균형이 무너져요.',
+    moneyIn: '큰 지출은 신중하고, 한 번 자리 잡은 수입은 잘 흔들리지 않아요. 사람을 챙기며 쌓은 신뢰가 오래가는 소득이 돼요.',
+    moneyOut: '사람 챙기는 데는 아끼지 않아요. 가족과 가까운 사람의 부탁, 책임감으로 떠안는 지출이 새는 구멍이에요.',
+    workFit: '사람과 시스템을 안정적으로 운영하는 일 — 관리·조직·부동산·교육처럼 오래 지켜야 성과가 나는 자리',
+    career: '2027년은 배움이 사람을 부르는 해예요. 문서·공부·자격처럼 오래 남는 것을 손에 넣기 좋으니, 배운 것을 혼자 쌓아 두지 말고 한 번 나눠 주세요.',
+    final: '산처럼 묵직한 사람. 다만 산이 무겁다고 해서 안에 있는 것까지 혼자 지고 있을 필요는 없어요.'
+  },
+  { // 己
+    kw: '품고 키워 내는 논밭처럼 현실에 강한 사람',
+    out: '챙길 사람을 잘 챙기고 현실적인 사람으로 보여요. 분위기를 맞추면서도 실속은 놓치지 않아서, 주변이 일을 맡기면 든든해해요.',
+    in: '속으로는 손익을 빠르게 계산하면서도, 지친 마음은 잘 드러내지 않아요. 남 챙기다 놓친 내 몫을 세어 보며 서운해져요.',
+    strength: ['사람과 상황을 현실적으로 계산하는 감각', '가까운 사람을 끝까지 챙기는 책임감', '묵묵히 반복하며 키워 내는 끈기'],
+    drain: ['챙길 게 많아지면 정작 내 몫이 마지막으로 밀려요', '속 계산을 말하지 않고 맞춰 주다가, 나중에 "나만 손해 봤다"는 서운함이 쌓여요'],
+    pattern: '마음에 없는 맞장구를 치다가 속으로 계산이 어긋나면 마음이 급격히 식어요. 그전에 "나는 이게 좀 불편해"를 한 번 말해 두세요.',
+    loveStyle: '챙기고 보살피는 방식으로 사랑을 표현해요. 상대의 생활과 건강, 일상을 세심하게 살펴요.',
+    attract: '내 챙김을 당연하게 받지 않고, 나를 챙겨 주려고 먼저 손을 내미는 사람',
+    tired: '받기만 하고 고마움을 말하지 않으며, 내 실속을 자꾸 양보하라고 요구하는 사람',
+    loveScene: '내가 다 맞춰 주던 날들이 쌓인 뒤, 작은 일 하나에 갑자기 마음이 확 식어서 상대가 이유를 몰라요.',
+    loveAdvice: '참을 수 있는 것과 참고 싶지 않은 것을 미리 구분해서, 작은 것부터 말로 정리해 두세요. 챙기되 내 몫도 요구해 주세요.',
+    moneyIn: '현실적인 감각으로 돈이 새는 곳을 잘 찾아내요. 가까운 사람과의 거래, 생활 속 재주에서 꾸준히 들어와요.',
+    moneyOut: '가족과 가까운 사람에게 쓰는 돈은 아깝지 않아서 그 지출이 커지기 쉬워요. 사람 좋아서 맞춰 준 부담이 구멍이 돼요.',
+    workFit: '생활과 밀접한 구체적인 일 — 유통·판매·회계·요리·돌봄처럼 현실의 필요를 채워 주는 자리',
+    career: '2027년은 생각이 깊어지고 내 자리를 세우는 해예요. 혼자 정리하는 시간이 힘이 되니, 생각만 깊어지지 않게 작은 실행 하나를 곁들이세요.',
+    final: '논밭처럼 묵묵히 키워 내는 사람. 남을 챙기는 그 손으로, 가끔은 자기 몫도 챙겨 주세요.'
+  },
+  { // 庚
+    kw: '단단한 쇠처럼 결단이 빠르고 매듭짓는 사람',
+    out: '옳고 그름이 분명하고 결단이 빨라서, 사람들이 "저 사람 말은 확실하다"고 느껴요. 돌려 말하지 않고 핵심부터 꺼내요.',
+    in: '단호해 보여도 결정 전에 조용히 많이 검토해요. 낮에 참은 말을 밤에 혼자 정리하다 잠들기까지 길어져요.',
+    strength: ['매듭짓고 정리하는 결단력', '힘든 일도 정면으로 부딪히는 배짱', '군더더기 없이 핵심을 꿰뚫는 말'],
+    drain: ['옳은 말을 앞세우다 상대의 기분을 놓쳐서, 혼자 서운한 결과를 만들어요', '쉬어야 할 때도 "아직 할 게 남았다"며 몸을 몰아붙여요'],
+    pattern: '서운하면 말투가 차가워지고, 그 차가움이 상대에게는 단절로 느껴져요. 화가 오를 때는 답장을 한 박자 미뤄 보세요.',
+    loveStyle: '좋아하면 확실하게 표현하고, 관계를 분명히 정의하려 해요. 말은 투박해도 행동은 책임지는 쪽이에요.',
+    attract: '내 직설을 웃으며 받아 주면서도, 자기 의견을 흔들림 없이 말할 수 있는 사람',
+    tired: '말을 돌리고, 약속을 흐리고, 결정을 미루며 내 시간을 붙잡는 사람',
+    loveScene: '상대가 서운함을 이야기하면 "그건 네가 그렇게 받아들인 거지"라며 사실만 따지다가 더 멀어져요.',
+    loveAdvice: '지적하기 전에 좋았던 점 하나를 먼저 말해 보세요. "그리고" 다음에 할 말이 조금 더 부드럽게 들어가요.',
+    moneyIn: '필요한 것에는 크게 쓰되, 잘 아는 분야에는 과감해요. 실력과 결단이 소득으로 이어지는 결이에요.',
+    moneyOut: '충동보다는 기준이 어긋난 지출에 약해요. 싸구려는 못 참고, 좋은 장비를 한 번에 사 버리는 큰 지출이 구멍이에요.',
+    workFit: '기준과 결과가 분명한 일 — 기술·제조·법무·회계·영업처럼 끝을 보여 줄 수 있는 자리',
+    career: '2027년은 방향이 잡히고 자리가 정리되는 해예요. 규칙과 명분을 숨기지 말고 그대로 지키면 오히려 마음이 편해져요. 책임과 보상은 문서로 남기세요.',
+    final: '단단하고 분명한 사람. 그 쇠를 사람에게만은 부드럽게 다듬어 쓸 줄 알면 훨씬 편해져요.'
+  },
+  { // 辛
+    kw: '다듬어진 보석처럼 맑고 섬세한 사람',
+    out: '감각이 좋고 섬세해서, 분위기와 디테일을 먼저 알아채요. 깔끔한 것을 좋아하고 어지러운 관계가 마음의 큰 소음이 돼요.',
+    in: '겉은 깔끔한데 속은 예민함과 자존심이 계속 움직여요. 낮에 들은 말 한마디를 밤에 오래 곱씹어요.',
+    strength: ['남들이 놓치는 디테일과 어긋남을 알아채는 감각', '완성도를 끝까지 끌어올리는 집념', '자기 기준을 지키는 자존심'],
+    drain: ['사람들 사이에서 기준을 맞추느라, 좋지 않은 것에 오래 기운을 뺏겨요', '서운함을 말하지 않고 담아 두어, 상대는 알아채지 못하고 나만 지쳐요'],
+    pattern: '완벽하지 않으면 시작을 미루거나, 끝나고 나서도 아쉬운 부분만 다시 보는 편이에요. 80점에 손을 떼는 연습이 필요해요.',
+    loveStyle: '좋아하면 세심하게 살피고, 디테일로 마음을 보여요. 다만 서운함은 바로 말하지 않고 오래 담아 두는 편이에요.',
+    attract: '내 감각과 기준을 알아봐 주고, 지저분한 말과 태도 없이 깔끔한 사람',
+    tired: '말이 거칠고, 약속을 흐리며, 내 예민함을 예민하네 라며 깎아내리는 사람',
+    loveScene: '상대가 한 말 한마디가 마음에 걸리면 그 자리에서는 넘어가고, 며칠 뒤 그 일로 마음이 식어 있어요.',
+    loveAdvice: '서운함은 그날 안에 짧게 말해 보세요. "아까 그 말이 나는 좀 아팠어" 한 문장이면 충분해요.',
+    moneyIn: '싸구려보다 제대로 된 것에 쓰는 만큼, 고른 물건과 일이 오래 남는 소득이 돼요. 감각을 살린 일에서 돈이 붙어요.',
+    moneyOut: '디자인과 품질, 브랜드에 지출이 가요. 기분이 낮을 때 예쁜 것을 사서 위로하는 지출이 새는 구멍이에요.',
+    workFit: '디테일과 완성도가 결과를 좌우하는 일 — 디자인·편집·기술·연구·상품기획처럼 감각이 곧 경쟁력인 자리',
+    career: '2027년은 결정 앞에서 다듬어지는 해예요. 압박이 클수록 감각이 또렷해지니, 혼자 삼키지 말고 믿는 사람의 기준을 하나만 빌려 보세요.',
+    final: '맑고 섬세한 사람. 보석은 남의 평가가 아니라 자기 빛으로 존재해요. 덜 다듬어져도 충분히 빛납니다.'
+  },
+  { // 壬
+    kw: '큰 강처럼 크게 흐르며 품는 사람',
+    out: '시원하고 스케일이 커서, 작은 일에 얽매이지 않는 사람으로 보여요. 큰 그림부터 말하고 세부는 그때그때 맞춰요.',
+    in: '흐름에 맡기는 듯하지만 머릿속은 여러 갈래로 돌고 있어요. 밤에 아이디어가 몰려와서 잠을 설칠 때가 있어요.',
+    strength: ['큰 그림을 보고 사람과 기회를 넓게 담는 스케일', '앞이 막히면 다른 길로 흐르는 유연함', '새로운 것을 두려워하지 않는 도전'],
+    drain: ['여러 갈래를 동시에 보느라 마무리가 느려지고, 그게 나만의 지친 이유가 돼요', '스케일이 커서 작은 챙김을 뒤로 미루다, 가까운 사람에게 서운함을 듣기도 해요'],
+    pattern: '시작은 많은데 끝내는 것이 적어서 "저 사람은 뭘 끝내나" 소리를 듣기 쉬워요. 시작하기 전에 끝내는 날짜를 먼저 정해 보세요.',
+    loveStyle: '좋아하면 크게 베풀고 함께 경험을 넓히는 쪽이에요. 다만 세세한 챙김은 뒤로 미뤄 상대가 서운해할 수 있어요.',
+    attract: '내 자유를 묶지 않으면서, 내가 밖을 향할 때 집을 지켜 줄 수 있는 사람',
+    tired: '작은 것을 계속 따지고, 내 흐름을 틀에 가두려고 하며, 변화를 불안해하는 사람',
+    loveScene: '상대가 데이트에 대한 세세한 기대를 말하면 "큰 틀에서 보자"고 넘기다가 상대 마음이 상해요.',
+    loveAdvice: '기억해야 할 작은 것 하나만 정해 매일 챙겨 보세요. 큰 선물보다 그 작은 반복이 관계를 지켜요.',
+    moneyIn: '경험과 여행, 사람에 쓰는 돈은 아끼지 않아요. 넓게 만난 사람과 경험이 기회로 돌아와 소득이 돼요.',
+    moneyOut: '일이 커지면 지출도 함께 커져요. 씨앗돈을 떼어 두지 않으면 번 만큼 나가요.',
+    workFit: '판을 넓히는 일 — 사업·영업·유통·여행·콘텐츠처럼 사람과 기회가 넓게 움직이는 자리',
+    career: '2027년은 차곡차곡 쌓이고 자리가 잡히는 해예요. 수입과 책임이 함께 들어오니, 들어오는 것과 나가는 곳을 적어 보면 한 해가 든든해져요.',
+    final: '크게 흐르는 사람. 강도 둑이 있어야 논을 적시듯, 한 가지에 흐름을 모아 두면 저력이 됩니다.'
+  },
+  { // 癸
+    kw: '이슬과 샘물처럼 조용히 스며드는 사람',
+    out: '조용하고 차분해서, 사람들 사이에서 먼저 나서기보다 분위기를 읽고 자리를 잡아요. 말수는 적어도 할 말은 조용히 다 해요.',
+    in: '겉은 잔잔한데 머릿속에는 늘 작은 소리가 많아요. 잠자리에 누우면 생각이 꼬리에 꼬리를 물어요.',
+    strength: ['남들이 놓치는 것을 먼저 느끼는 직관', '조용히 오래 스며들어 사람 마음을 여는 힘', '생각이 깊고 섬세한 관찰력'],
+    drain: ['생각이 많아 결정이 늦어지고, 그 사이에 기운이 빠져요', '사람들 사이에서 분위기를 읽느라, 혼자 있는 시간이 없으면 마음이 금방 지쳐요'],
+    pattern: '생각만 쌓다가 시기를 놓치는 편이에요. 머릿속 생각을 세 줄로 적고, 그중 하나만 오늘 움직여 보세요.',
+    loveStyle: '상대를 오래 살피고, 마음을 잘 열지 않지만 한 번 열면 깊어져요. 표현이 적어서 상대가 마음을 알기 어려워해요.',
+    attract: '내 조용함을 답답해하지 않고, 말을 걸어 주기를 기다려 주는 차분한 사람',
+    tired: '분위기를 못 읽고 큰 소리로 밀어붙이며, 내 생각할 시간을 빼앗는 사람',
+    loveScene: '좋아하는 마음이 커질수록 오히려 말수가 줄고, 상대는 관심 없는 건가 싶어 마음이 식어요.',
+    loveAdvice: '생각을 설명하려 하지 말고, 짧게 "나 요즘 네 생각 많이 했어"처럼 마음만 먼저 꺼내 보세요.',
+    moneyIn: '작은 것에 아끼고, 마음에 든 것 하나에는 과감해요. 조용히 쌓아 둔 재주와 배움이 돈이 되는 결이에요.',
+    moneyOut: '생각이 많아지면 준비·공부 핑계의 지출이 늘어요. 쓸 곳을 정해 두지 않으면 작은 지출이 새요.',
+    workFit: '조용히 깊게 파고드는 일 — 연구·글·상담·기획·기술처럼 관찰과 사고가 결과가 되는 자리',
+    career: '2027년은 기회가 넓게 열리고 결단이 필요한 해예요. 이리저리 벌리다 지치지 않게 가장 큰 기회 하나를 먼저 붙잡으세요.',
+    final: '조용히 스며드는 사람. 샘물이 돌을 뚫듯, 오래 이어 온 생각이 결국 길이 됩니다.'
+  }
+];
+
+/* ---------- 월지 12종 — 태어난 계절의 기질 ---------- */
+D.MONTH = [
+  { title: '한겨울 물의 계절 — 안으로 모으는 사람',
+    body: '월지가 子(한겨울 물)예요. 태어난 계절 자체가 차분하고 안으로 모으는 기운이라, 사람들 사이에 있어도 한 발 물러서서 상황을 먼저 살펴요. 감정보다 생각이 먼저 올라오고, 밤이 되면 머리가 오히려 맑아져요. 겉은 조용한데 속은 잠들지 않는 물처럼 늘 무언가를 계산하고 있어요.',
+    env: '혼자 정리할 수 있는 조용한 시간과 공간이 있어야 힘이 나요. 사람 많은 자리만 이어지면 마음이 바싹 말라요.' },
+  { title: '늦겨울 흙의 계절 — 느려도 뿌리 깊은 사람',
+    body: '월지가 丑(늦겨울 흙)이에요. 겨울 끝에 다져진 흙처럼 참고 견디는 힘이 몸에 배어 있어요. 서두르지 않고 속을 잘 드러내지 않으며, 한번 정 든 사람과 일에는 유난히 오래 머물러요. 다만 마음이 굳으면 정리하기가 어려워서, 끝내야 할 일을 오래 끌고 가기도 해요.',
+    env: '당장 성과를 재촉하는 곳보다, 시간을 주고 꾸준함을 알아봐 주는 곳이 잘 맞아요.' },
+  { title: '초봄 나무의 계절 — 먼저 시작하는 사람',
+    body: '월지가 寅(초봄 나무)이에요. 얼었던 땅을 뚫고 올라오는 싹처럼, 새로운 시작에 마음이 먼저 뛰어요. 앞장서서 방향을 잡고 움직일 때 가장 살아나며, 남의 지시를 받기보다 내가 판을 정할 때 편해요. 다만 시작의 기세가 앞서서, 벌여 놓은 일이 중간에 흩어지지 않게 마무리를 챙겨야 해요.',
+    env: '새로운 시도를 만들 수 있는 곳, 내가 방향을 제안할 수 있는 자리가 잘 맞아요.' },
+  { title: '봄꽃 나무의 계절 — 부드럽게 사람을 잇는 사람',
+    body: '월지가 卯(봄꽃 나무)예요. 피어나는 꽃처럼 사람을 끌어당기는 부드움이 있어요. 사교적이고 분위기를 잘 맞추지만, 속에는 자존심이 단단해서 남에게 무시당하는 자리는 견디기 어려워요. 사람들에게 좋게 보이는 자리에 약하고, 분위기가 차가워지면 누구보다 먼저 그 온도를 느껴요.',
+    env: '사람과 사람 사이를 잇는 자리, 감각과 분위기가 중요한 곳이 잘 맞아요. 혼자 있는 시간도 꼭 남겨 두세요.' },
+  { title: '봄 흙의 계절 — 담고 기획하는 사람',
+    body: '월지가 辰(봄날 흙)이에요. 저장과 기획에 능하고, 사람을 품는 그릇이 커요. 겉은 담담한데 마음속에 둔 생각이 많아서, 혼자 정리하는 시간이 없으면 답답해져요. 여유가 있으면서도 속으로는 미리 다음 수를 그려 두는 편이에요.',
+    env: '여러 사람과 일을 함께 키우는 자리, 기획하고 정리하는 일이 잘 맞아요. 결정을 미루다 흐름을 놓치지 않게 마감을 정해 두세요.' },
+  { title: '초여름 불의 계절 — 재치와 변화의 사람',
+    body: '월지가 巳(한낮 직전의 불)예요. 말과 재치가 빠르고 변화를 즐기며, 사람 마음을 읽는 눈이 있어요. 한곳에 오래 앉아 있기보다 움직일 때 살아나고, 새로운 것을 빨리 배워요. 다만 열이 오르면 말이 앞서서, 하고 싶은 말을 다 해 놓고 나중에 후회하기도 해요.',
+    env: '사람과 정보가 오가는, 변화가 있는 자리가 잘 맞아요. 같은 일을 반복하는 곳에 오래 있으면 지쳐요.' },
+  { title: '한낮 불의 계절 — 뜨겁게 직진하는 사람',
+    body: '월지가 午(한낮의 불)이에요. 감정이 뜨겁고 직진하며, 자신을 숨기지 않아요. 기세가 오르면 주변을 환하게 데우지만, 서운함을 참다가 한 번에 터뜨리기 쉬워요. 사람을 좋아하고 자리에서 빛나지만, 그만큼 혼자 회복하는 시간이 꼭 필요해요.',
+    env: '사람 앞에서 빛날 수 있는 자리가 잘 맞아요. 감정 소모가 크고 자극만 많은 곳에서는 빨리 지쳐요.' },
+  { title: '늦여름 흙의 계절 — 겉은 유해, 속은 단단한 사람',
+    body: '월지가 未(늦여름 흙)이에요. 겉은 유해 보여도 속은 단단하고, 마음에 담아 둔 기준이 분명해요. 사람을 오래 살피는 편이라 마음의 문을 열기까지 시간이 걸리지만, 한번 열면 깊고 오래가요. 여름 흙이 그러하듯 속으로 열을 품고 있어서, 마음이 급해지면 답답해져요.',
+    env: '사람을 오래 살필 수 있는 곳, 급하게 재촉하지 않는 자리가 잘 맞아요. 감정을 오래 담아 두지 말고 중간중간 꺼내세요.' },
+  { title: '초가을 쇠의 계절 — 판단 빠른 사람',
+    body: '월지가 申(가을 쇠)이에요. 판단이 빠르고 일 처리에 요령이 좋아요. 도전과 변화 속에서 힘이 나고, 손에 익은 일은 남보다 빠르게 해내요. 다만 마음이 급하면 말부터 앞서 나가서, 상대가 준비할 틈을 주지 않기도 해요.',
+    env: '결과가 빠르게 보이는 곳, 움직임이 많은 자리가 잘 맞아요. 같은 자리에만 묶어 두면 답답해져요.' },
+  { title: '가을 쇠의 계절 — 정확하고 섬세한 사람',
+    body: '월지가 酉(고운 쇠)예요. 완성도와 동선을 따지는 감각이 있어요. 깔끔한 것을 좋아하고, 어지러운 관계가 마음의 큰 소음이 돼요. 정확하고 섬세하지만, 그만큼 자기 기준에 어긋나는 것을 오래 못 견뎌요.',
+    env: '정리와 완성도가 중요한 자리, 기준이 분명한 곳이 잘 맞아요. 어수선한 환경에서는 능률이 뚝 떨어져요.' },
+  { title: '가을 흙의 계절 — 책임과 신의의 사람',
+    body: '월지가 戌(가을 흙)이에요. 책임감과 신의가 두텁고, 한번 정한 것을 끝까지 지켜요. 주변 사람이 기대는 자리가 되기 쉬워요. 다만 혼자서 모든 걸 짊어지려다 지치고, 도움을 청하는 타이밍을 자꾸 놓쳐요.',
+    env: '책임을 다할 수 있고 신뢰로 이어지는 자리가 잘 맞아요. 모든 걸 혼자 감당해야 하는 환경은 피하세요.' },
+  { title: '초겨울 물의 계절 — 상상 넓은 사람',
+    body: '월지가 亥(깊어 가는 물)이에요. 상상력이 넓고 사람을 좋아하며, 새 경험을 찾아 밖으로 나가요. 생각이 많은데 실행이 늦어질 때 스스로 답답해해요. 밤에 생각이 맑아지고, 혼자만의 세계가 넓어요.',
+    env: '새로운 경험과 사람을 만날 수 있는 곳이 잘 맞아요. 생각을 밖으로 꺼내는 작은 습관이 힘이 돼요.' }
+];
+
+/* ---------- 월지 본기 십신 10종 한 줄 ---------- */
+D.MONTH_GOD = {
+  '비견': '월지가 비견의 자리라, 어릴 때부터 내 뜻을 굽히지 않는 독립심과 고집이 몸에 배어 있어요.',
+  '겁재': '월지가 겁재의 자리라, 사람들 사이에서 겨루고 비교하며 내 힘을 확인하는 기질이 있어요.',
+  '식신': '월지가 식신의 자리라, 재주를 편안하게 꺼내고 사람을 편하게 해 주는 기질이 있어요.',
+  '상관': '월지가 상관의 자리라, 말과 아이디어로 분위기를 흔드는 기질이 있어요. 다만 말이 앞서기 쉽죠.',
+  '편재': '월지가 편재의 자리라, 기회와 사람을 넓게 보는 눈이 있어요. 씀씀이도 함께 넓어지기 쉬워요.',
+  '정재': '월지가 정재의 자리라, 현실을 차분히 계산하고 차곡차곡 챙기는 기질이 있어요.',
+  '편관': '월지가 편관의 자리라, 책임과 압박을 견디며 단단해지는 기질이 있어요.',
+  '정관': '월지가 정관의 자리라, 규칙과 약속을 지키고 내 자리를 바르게 잡으려는 기질이 있어요.',
+  '편인': '월지가 편인의 자리라, 혼자 생각하고 새로 배우는 시간에서 힘을 얻는 기질이 있어요.',
+  '정인': '월지가 정인의 자리라, 배움과 돌봄으로 나와 남을 채우는 기질이 있어요.'
+};
+
+/* ---------- 일지 12종 심층 — 타고난 내면과 배우자 자리 ---------- */
+D.BRANCH_ILJI = [
+  { title: '일지 子 — 생각이 깊고 밤에 맑아지는 자리',
+    body: '배우자 자리이자 타고난 내면에 물(子)이 깔려 있어요. 아침저녁으로 생각이 많고, 밤에 머리가 맑아지는 편이에요. 가까운 사람에게 마음을 잘 여는 대신, 지치는 것도 사람 사이에서예요.',
+    love: '가까운 사람에게는 다정하지만, 혼자 삭히는 시간이 없으면 마음이 차가워져요.' },
+  { title: '일지 丑 — 느려도 꾸준하고 속을 잘 드러내지 않는 자리',
+    body: '배우자 자리에 겨울 흙(丑)이 깔려 있어요. 느리지만 꾸준하고, 한번 정 든 사람에게는 오래가요. 마음이 굳으면 정리하기가 어려워요.',
+    love: '표현이 적어서 상대는 마음을 알기 어려워해요. 좋은 마음은 말로도 한 번 보여 주세요.' },
+  { title: '일지 寅 — 새 시작에 마음이 뛰는 자리',
+    body: '배우자 자리에 봄날 나무(寅)가 깔려 있어요. 새로운 시작에 마음이 뛰고 앞장서서 움직이는 걸 좋아해요. 남의 지시를 받기보다 내가 방향을 정할 때 편해요.',
+    love: '관계에서도 내가 방향을 잡으려 해요. 상대가 원하는 속도를 한 번 물어보세요.' },
+  { title: '일지 卯 — 부드럽지만 자존심 강한 자리',
+    body: '배우자 자리에 피어나는 나무(卯)가 깔려 있어요. 부드럽고 사교적이지만 속은 자존심이 강해요. 사람들에게 좋게 보이는 자리에 약하고, 분위기 변화에 민감해요.',
+    love: '좋게 보이려 애쓰다 지쳐요. 편한 모습을 보여도 괜찮은 사람 곁에서 편해져요.' },
+  { title: '일지 辰 — 저장과 기획의 자리',
+    body: '배우자 자리에 봄날 흙(辰)이 깔려 있어요. 저장과 기획에 능하고, 사람을 품는 그릇이 커요. 마음속에 둔 생각이 많아 혼자 정리하는 시간이 없으면 답답해져요.',
+    love: '상대를 마음에 담아 두고 말하지 않아 오해가 생기기 쉬워요. 생각을 조금씩 꺼내 보세요.' },
+  { title: '일지 巳 — 재치와 변화의 자리',
+    body: '배우자 자리에 한낮 직전의 불(巳)이 깔려 있어요. 말과 재치가 빠르고 변화를 즐기며, 사람 마음을 읽는 눈이 있어요. 한곳에 오래 앉아 있기보다 움직일 때 살아나요.',
+    love: '지루함을 잘 견디지 못해요. 일상에 작은 변화를 함께 만들어 보세요.' },
+  { title: '일지 午 — 감정이 뜨겁고 직진하는 자리',
+    body: '배우자 자리에 한낮의 불(午)이 깔려 있어요. 감정이 뜨겁고 직진하며, 자신을 숨기지 않아요. 기세가 오르면 반짝이지만, 서운함을 참다가 한 번에 터뜨리기 쉬워요.',
+    love: '화가 났을 때 바로 말하면 세게 나가요. 한 박자 식힌 뒤에 말해 보세요.' },
+  { title: '일지 未 — 겉은 유해, 속은 단단한 자리',
+    body: '배우자 자리에 늦여름 흙(未)이 깔려 있어요. 겉은 유해 보여도 속은 단단하고, 마음에 담아 둔 기준이 분명해요. 사람을 오래 살피는 편이라 마음의 문을 열기까지 시간이 걸려요.',
+    love: '마음을 열기까지 오래 걸리지만 한번 열면 깊어요. 상대에게 그 시간을 설명해 주세요.' },
+  { title: '일지 申 — 판단 빠르고 요령 좋은 자리',
+    body: '배우자 자리에 가을 쇠(申)가 깔려 있어요. 판단이 빠르고 일 처리에 요령이 좋아요. 도전과 변화 속에서 힘이 나지만, 마음이 급하면 말부터 앞서 나가요.',
+    love: '말이 빨라 상대가 준비할 틈을 주지 않아요. 말하기 전에 한 번 숨을 고르세요.' },
+  { title: '일지 酉 — 완성도와 감각의 자리',
+    body: '배우자 자리에 고운 쇠(酉)가 깔려 있어요. 완성도와 동선을 따지는 감각이 있어요. 깔끔한 것을 좋아하고, 어지러운 관계가 마음의 큰 소음이 돼요.',
+    love: '기준이 어긋나는 순간 마음이 식어요. 고치고 싶은 것 하나만 골라 말해 보세요.' },
+  { title: '일지 戌 — 책임과 신의의 자리',
+    body: '배우자 자리에 가을 흙(戌)이 깔려 있어요. 책임감과 신의가 두텁고, 한번 정한 것을 끝까지 지켜요. 다만 혼자서 모든 걸 짊어지려다 지치기 쉬워요.',
+    love: '혼자 다 감당하려 하지 말고, 상대에게도 기댈 곳을 하나 남겨 두세요.' },
+  { title: '일지 亥 — 상상 넓고 밖을 향하는 자리',
+    body: '배우자 자리에 깊어 가는 물(亥)이 깔려 있어요. 상상력이 넓고 사람을 좋아하며, 새 경험을 찾아 밖으로 나가요. 생각이 많은데 실행이 늦어질 때 스스로 답답해해요.',
+    love: '생각만 하다 마음을 놓쳐요. 하고 싶은 말은 그때 짧게 꺼내 보세요.' }
+];
+
+/* ---------- 신강/신약 5단계 ---------- */
+D.STRENGTH = {
+  '신강': {
+    life: '기운이 스스로 넘쳐요. 힘든 자리에서도 "내가 하면 된다"는 믿음이 먼저 올라오고, 남의 도움 없이도 밀고 나가는 힘이 있어요. 다만 그 힘이 세서 주변 속도를 기다리기 어려울 수 있어요.',
+    advice: '내 힘을 나누는 곳에 쓰세요. 동료를 키우고 규칙과 약속으로 내 에너지를 묶어 두면 큰일을 오래 해낼 수 있어요.',
+    caution: '쉴 때도 아직 할 게 남았다며 몸을 몰아붙이지 않게, 쉬는 것도 일정에 넣어 두세요.'
+  },
+  '중화신강': {
+    life: '기운이 조금 더 실린 편이라, 스스로 결정하고 밀어붙이는 데 무리가 없어요. 어지간한 일에는 잘 흔들리지 않고, 책임이 주어지면 내내 버텨요.',
+    advice: '내 기운을 한 방향에 모으면 성과가 나요. 너무 많은 일을 동시에 벌이지만 않으면 돼요.',
+    caution: '강한 편이라 남에게 기대는 법을 잊기 쉬워요. 도움을 한 번은 먼저 청해 보세요.'
+  },
+  '중화': {
+    life: '기운이 고르게 균형 잡힌 편이에요. 강하게 밀 때와 물러설 때를 스스로 조절할 수 있고, 어느 환경에 놓여도 무난하게 적응해요.',
+    advice: '한 가지를 정해 깊이 파고들 때 성과가 커요. 여러 가지를 골고루 하는 대신 중심을 하나 정해 보세요.',
+    caution: '균형이 좋은 만큼 결단이 늦어질 때가 있어요. 정할 때는 기한을 정해 두세요.'
+  },
+  '중화신약': {
+    life: '기운이 살짝 모자란 편이라, 혼자 밀기보다 사람과 환경의 도움을 받을 때 힘이 나요. 주변을 잘 챙기고 분위기에 맞추는 데 능해요.',
+    advice: '나를 받쳐 주는 사람과 공간을 가까이 두세요. 큰 결정 전에는 믿는 사람의 말을 한 번 듣는 게 좋아요.',
+    caution: '남의 부탁을 다 받아 주다가 내 기운을 다 쓰지 않게, 한 번쯤 거절하는 연습이 필요해요.'
+  },
+  '신약': {
+    life: '주변 기운을 빌려야 하는 편이라, 혼자보다 함께할 때 큰 힘이 나요. 겸손하고 섬세해서 사람들이 편하게 대해요.',
+    advice: '배움·자격·좋은 동료처럼 나를 채워 주는 것에 시간을 쓰세요. 그게 가장 좋은 보완이에요.',
+    caution: '기운이 약한데 책임만 크게 떠안으면 금방 지쳐요. 맡은 일의 크기를 조절해 보세요.'
+  }
+};
+
+/* ---------- 십신 그룹 주의점 ---------- */
+D.GROUP_CAUTION = {
+  '비겁': '내 페이스가 우선이라 같이 쓰는 몫을 정하지 않으면 다툼이 생겨요.',
+  '식상': '표현이 앞서 상대의 속도를 놓치면 좋은 재주도 오해를 불러요.',
+  '재성': '챙길 게 많아 내 몫과 쉬는 시간이 뒤로 밀리니, 가끔은 손을 놓아 보세요.',
+  '관성': '남의 기준과 기대에 맞추느라 정작 내가 원하는 걸 잊기 쉬워요.',
+  '인성': '생각과 준비가 길어져 실행이 늦어지니, 작게라도 먼저 시작해 보세요.'
+};
+
+/* ---------- 오행별 몸 챙김 ---------- */
+D.ELEM_BODY = [
+  '간·눈·근육·힘줄이 피로를 먼저 알려요. 눈을 자주 감고 목과 어깨를 풀어 주세요.',
+  '심장·혈액·얼굴에 열이 오르기 쉬워요. 카페인과 늦은 밤 화면을 줄이세요.',
+  '위장·소화·피부가 예민해지기 쉬워요. 식사 시간을 일정하게 맞추고 야식을 줄이세요.',
+  '폐·호흡기·피부가 건조해지기 쉬워요. 숨을 길게 내쉬고 실내 습도를 챙기세요.',
+  '신장·허리·다리가 무거워지기 쉬워요. 물을 자주 마시고 자기 전 족욕을 해 보세요.'
+];
+
+/* ---------- 대운 십신 10종 — 10년의 큰 방향 ---------- */
+D.DW_TIP = {
+  '비견': { title: '내 힘으로 밀고 나가는 10년',
+    body: '나를 앞세우고 내 몫을 지키려는 기운이 강해지는 시기예요. 독립을 고민하거나 동료와 나란히 서는 일이 생겨요. 힘은 좋은데 고집이 세지지 않게, 결정 전에 한 사람의 말을 꼭 들어 보세요.' },
+  '겁재': { title: '사람과 부딪히며 내 페이스를 찾는 10년',
+    body: '경쟁과 협업이 부쩍 늘고, 돈과 사람이 오가는 자리가 넓어져요. 들어오는 만큼 나가는 지출도 커지니 큰 지출은 하루 재고 정하세요. 사람을 가리는 안목이 이 시기의 재산이에요.' },
+  '식신': { title: '재주를 꺼내 밥그릇을 만드는 10년',
+    body: '내 안의 재주와 표현이 자연스럽게 밖으로 나오는 시기예요. 먹고사는 일과 좋아하는 일이 가까워지고, 꾸준히 쌓으면 오래가는 밥그릇이 돼요. 즐거움에만 빠지지 않게 마감을 정해 두세요.' },
+  '상관': { title: '말과 아이디어로 판을 흔드는 10년',
+    body: '아이디어와 말이 풍성해지고 기존 방식을 바꾸고 싶어져요. 한 번 다듬어 내면 반응이 좋지만, 말이 세지면 관계가 상해요. 내뱉기 전에 한 번 다듬는 습관이 이 10년의 결을 갈라요.' },
+  '편재': { title: '기회가 넓게 열리는 10년',
+    body: '새로운 돈의 자리와 사람이 넓게 들어오는 시기예요. 여러 길 중 가장 큰 하나에 먼저 힘을 실어 보세요. 들어오는 돈의 일부는 먼저 떼어 두어야 흐름이 오래갑니다.' },
+  '정재': { title: '차곡차곡 쌓아 자리를 굳히는 10년',
+    body: '현실적인 소득과 자산이 쌓이는 시기예요. 큰 도박보다 꾸준한 저축과 자리 만들기가 잘 통해요. 고정 지출을 정리하고, 집·가족처럼 오래 남는 곳에 힘을 실어 보세요.' },
+  '편관': { title: '책임을 지며 단단해지는 10년',
+    body: '압박과 책임이 밀려오지만, 그 안에서 단단해지는 시기예요. 다 떠안기보다 우선순위를 정해 나누어 들면 버틸 수 있어요. 스트레스가 몸으로 올라오니 잠과 호흡을 챙기세요.' },
+  '정관': { title: '방향과 자리가 정리되는 10년',
+    body: '규칙·약속·자격처럼 공식적인 자리가 정리되는 시기예요. 조직 안에서 자리를 잡거나 계약과 책임이 분명해져요. 서류와 약속을 한 번 더 확인하면 오히려 마음이 편해집니다.' },
+  '편인': { title: '생각이 깊어지고 배움이 쌓이는 10년',
+    body: '혼자 정리하고 새로운 것을 배우는 시간이 많아지는 시기예요. 생각이 깊어지는 만큼 행동이 늦어지기 쉬우니, 배운 것을 작게라도 실행으로 옮겨 보세요.' },
+  '정인': { title: '배움과 회복으로 나를 채우는 10년',
+    body: '나를 채워 주는 배움·문서·자격·돌봄의 자리가 열리는 시기예요. 큰 수입보다 지켜 주는 힘이 좋아요. 배운 것을 한 줄이라도 기록해 두면 나중에 큰 자산이 됩니다.' }
+};
+
+/* ---------- 2027 未(양)와 내 지지 12종의 관계 ---------- */
+D.REL27 = [
+  { type: '해(害)', text: '未와 子는 해(害) 관계예요. 가까운 사이에서 서운함이 말하지 않은 채 쌓이기 쉬우니, 작은 감정도 그날 짧게 꺼내 두세요.' },
+  { type: '충(沖)', text: '未와 丑이 충(沖)으로 맞부딪혀요. 일정·거처·역할이 갑자기 바뀌는 일이 생길 수 있으니, 큰 결정은 하루 재고 움직이세요.' },
+  { type: '평', text: '未와 寅은 특별히 부딪힘 없이 흐르는 자리예요. 새로 시작하는 일에 힘을 싣기 좋아요.' },
+  { type: '삼합(三合)', text: '未가 卯와 만나 木 삼합(亥卯未)의 반쪽을 이뤄요. 사람을 통해 기회가 새로 이어지기 좋은 자리예요.' },
+  { type: '평', text: '未와 辰은 흙이 서로 다른 결로 만나 변화가 크지 않아요. 담담하게 내 자리를 지키기 좋은 자리예요.' },
+  { type: '온기', text: '未와 巳는 흙과 불이 서로 온기를 주는 자리예요. 배움과 사람이 함께 움직이며, 도와주는 인연이 붙기 쉬워요.' },
+  { type: '육합(六合)', text: '未가 午와 육합(午未)을 이뤄요. 사람 사이의 합과 약속이 잘 붙는 자리예요. 다만 너무 가까워져 결정이 흐려지지 않게 하세요.' },
+  { type: '겹침(伏吟)', text: '태어난 지지에 未가 이미 있어 2027년 未가 겹쳐요. 같은 고민이 반복되거나 마음이 두 배로 무거워질 수 있으니, 혼자 정리하는 시간을 꼭 남기세요.' },
+  { type: '평', text: '未는 申을 낳는 흙이에요. 내가 쌓아 온 것이 결과로 드러나기 좋은 자리예요.' },
+  { type: '평', text: '未는 酉를 낳는 흙이에요. 정리하고 마무리하기 좋은 자리예요.' },
+  { type: '형(刑)', text: '未와 戌이 형(刑)을 이뤄요. 답답함과 예민함이 올라오기 쉬우니, 말과 서류를 한 번 더 확인하세요.' },
+  { type: '삼합(三合)', text: '未가 亥와 만나 木 삼합(亥卯未)의 반쪽을 이뤄요. 멀리서 오는 사람이나 새로운 배움이 기회가 돼요.' }
+];
+
+/* ---------- 2027 분기 주제 ---------- */
+D.QUARTERS = [
+  { label: '1~3월', theme: '시작과 준비', line: '한 해의 판을 짜는 봄' },
+  { label: '4~6월', theme: '확장과 사람', line: '기회가 넓어지는 초여름' },
+  { label: '7~9월', theme: '책임과 중간 점검', line: '더위 속에서 중심을 잡는 늦여름' },
+  { label: '10~12월', theme: '정리와 결실', line: '한 해를 매듭짓는 가을·겨울' }
+];
+
+/* ---------- 나이대별 큰 방향 (대운 미입력 시 공통 안내) ---------- */
+D.AGES = [
+  { band: '10대 후반~20대', title: '뿌리를 내리는 시간', body: '좋아하는 것과 잘하는 것 사이에서 흔들려도 괜찮은 시기예요. 여기서 배운 것과 만난 사람이 30대의 바탕이 됩니다. 돈보다 습관과 사람을 남기세요.' },
+  { band: '30대', title: '판을 만들고 자리를 잡는 시간', body: '한 가지에 이름을 붙이고, 책임을 지고, 관계를 정리하는 시기예요. 벌이는 것보다 오래 갈 것을 고르는 눈이 중요해집니다.' },
+  { band: '40대', title: '쌓은 것을 굴리는 시간', body: '30대까지 쌓은 경험과 사람이 결과로 드러나는 시기예요. 내 몫을 지키면서도 뒤에 오는 사람을 키우는 자리가 됩니다.' },
+  { band: '50대', title: '무게중심을 옮기는 시간', body: '더 벌이기보다 지키고 나누는 쪽으로 무게가 옮겨가요. 몸과 관계를 정비하면 뒤가 편해집니다.' },
+  { band: '60대 이후', title: '내려놓음이 자유가 되는 시간', body: '하고 싶었지만 미뤄 둔 것을 다시 꺼내기 좋은 시기예요. 욕심을 내려놓을수록 마음이 넓어집니다.' }
+];
+
+/* ---------- 베타 피드백 안내 ---------- */
+D.BETA = {
+  title: '이 리포트는 시험판이에요',
+  lead: '지금 보시는 화면은 개발 중인 「솔직사주 풀 리포트」의 시험판(BETA v0.9)이에요. 정식 출시 전에 아내와 가까운 분들께 먼저 보여 드리고, 실제로 읽어 보신 느낌을 듣고 있어요.',
+  ask: '직접 보시면서 이상한 부분, 딱 맞는 부분, 더 보고 싶은 내용을 개발자(김대훈 님)에게 편하게 말씀해 주세요. 이런 것들을 알려 주시면 큰 도움이 돼요.',
+  items: [
+    '이 부분은 내 얘기 같다 / 이 부분은 전혀 아니었다',
+    '읽기 불편한 화면·순서·글자 크기',
+    '더 깊게 다뤄 줬으면 하는 주제 (예: 연애, 돈, 일, 가족)',
+    '오탈자나 어색한 문장'
+  ],
+  tail: '보내 주신 의견은 정식 버전에 반영할게요. 이 화면에는 의견을 보내는 버튼이 없으니, 편한 방법으로 말씀만 해 주세요.'
+};
+
+
+/* =========================================================================
+   솔직사주 풀 리포트 (BETA v0.9) — 계산 보조 · 렌더링 · 폼
+   · 모든 계산은 브라우저 안에서만 실행. 전송·저장 0건.
+   ========================================================================= */
+(function () {
+'use strict';
+
+var A = SolarSaju;
+var $ = function (id) { return document.getElementById(id); };
+var ELCLS = ['el-mok', 'el-hwa', 'el-to', 'el-geum', 'el-su'];
+var ELFILL = ['fill-mok', 'fill-hwa', 'fill-to', 'fill-geum', 'fill-su'];
+
+function esc(s) {
+  return String(s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+}
+function two(n) { return n < 10 ? '0' + n : String(n); }
+function mainHidden(b) { var hs = A.HIDDEN[b]; return hs[hs.length - 1]; }
+
+/* ---------- 12운성 ---------- */
+function stageOf(stem, branch) {
+  var start = D.STAGE_START[stem];
+  var yang = (stem % 2) === 0;
+  var idx = yang ? (branch - start + 12) % 12 : (start - branch + 12) % 12;
+  return D.STAGES[idx];
+}
+
+/* ---------- 2027 정미년 월간지 ---------- */
+function mGZ27(m) {
+  var br = m % 12;                      // 1월 丑(1) … 12월 子(0)
+  var off = (br - 2 + 12) % 12;
+  var st = (8 + off) % 10;              // 丁년 寅월 壬寅 시작
+  return { stem: st, branch: br };
+}
+var LIUHE = [[0, 1], [2, 11], [3, 10], [4, 9], [5, 8], [6, 7]];
+function liuheOf(b) {
+  for (var i = 0; i < LIUHE.length; i++) {
+    if (LIUHE[i][0] === b) return LIUHE[i][1];
+    if (LIUHE[i][1] === b) return LIUHE[i][0];
+  }
+  return -1;
+}
+var SANHE = [[8, 0, 4], [11, 3, 7], [2, 6, 10], [5, 9, 1]];
+function sanhePair(a, b) {
+  if (a === b) return false;
+  for (var i = 0; i < SANHE.length; i++) {
+    var g = SANHE[i];
+    if (g.indexOf(a) >= 0 && g.indexOf(b) >= 0) return true;
+  }
+  return false;
+}
+var XING3 = [[2, 5, 8], [1, 10, 7]];
+function isXing(a, b) {
+  if (a === b) return [4, 6, 9, 11].indexOf(a) >= 0;
+  for (var i = 0; i < XING3.length; i++) {
+    var g = XING3[i];
+    if (g.indexOf(a) >= 0 && g.indexOf(b) >= 0) return true;
+  }
+  if ((a === 0 && b === 3) || (a === 3 && b === 0)) return true;
+  return false;
+}
+
+function fmtMD(ms) { var dt = new Date(ms); return (dt.getUTCMonth() + 1) + '.' + dt.getUTCDate(); }
+function monthRange27(m) {
+  var t = A.termsOfYear(2027);
+  if (!t) return '';
+  if (m === 1) return fmtMD(t[0]) + '~' + fmtMD(t[1] - 86400000) + ' (1.1~' + fmtMD(t[0] - 86400000) + '는 子월 마무리)';
+  if (m === 12) return fmtMD(t[11]) + '~12.31';
+  return fmtMD(t[m - 1]) + '~' + fmtMD(t[m] - 86400000);
+}
+
+function monthScore27(chart, mg) {
+  var de = A.STEM_ELEM[chart.dayStem];
+  function helps(e) { return e === de || (e + 1) % 5 === de; }
+  var se = A.STEM_ELEM[mg.stem], be = A.BRANCH_ELEM[mg.branch];
+  var favor = chart.favorE, excess = chart.excessE;
+  var s = 52;
+  if (se === favor) s += 12; else if (helps(se)) s += 6; else if (se === excess) s -= 8; else s -= 3;
+  if (be === favor) s += 10; else if (helps(be)) s += 5; else if (be === excess) s -= 6; else s -= 2;
+  for (var i = 0; i < chart.pillars.length; i++) {
+    var b = chart.pillars[i].branch;
+    if (b === mg.branch) s -= 3;
+    if ((b + 6) % 12 === mg.branch) s -= 8;
+    if (liuheOf(b) === mg.branch) s += 8;
+    if (sanhePair(b, mg.branch)) s += 4;
+    if (isXing(b, mg.branch)) s -= 4;
+  }
+  if ((chart.dayBranch + 6) % 12 === mg.branch) s -= 4;
+  if (mg.branch === chart.dayBranch) s -= 2;
+  return Math.max(16, Math.min(96, s));
+}
+function tierOf(s) {
+  if (s >= 74) return { t: '힘이 실리는 달', c: 't-strong' };
+  if (s >= 60) return { t: '흐름이 좋은 달', c: 't-good' };
+  if (s >= 46) return { t: '무난한 달', c: 't-mid' };
+  return { t: '한 박자 쉬어 갈 달', c: 't-care' };
+}
+
+/* ---------- 2027 분야별 강도 ---------- */
+function intensity27(chart, d, cat) {
+  var gA = A.tgGroup(d.gGan27), gB = A.tgGroup(d.gJi27), raw = 3;
+  if (cat === 'work') {
+    if (gA === '식상' || gA === '관성') raw += 1;
+    else if (gA === '인성') raw -= 0.5;
+    else if (gA === '비겁') raw += 0.5;
+    if (gB === '재성' || gB === '식상') raw += 0.5;
+  } else if (cat === 'money') {
+    if (gB === '재성') raw += 1; else if (gB === '식상') raw += 0.5; else if (gB === '비겁') raw -= 1;
+    if (gA === '재성') raw += 1; else if (gA === '식상') raw += 0.5; else if (gA === '비겁') raw -= 1;
+  } else if (cat === 'love') {
+    if (gA === '관성' || gB === '관성') raw += 1;
+    if (gA === '재성' || gB === '재성') raw += 0.5;
+    if (gA === '식상' || gB === '식상') raw += 0.25;
+    if (gA === '비겁') raw -= 0.5;
+  } else if (cat === 'health') {
+    raw = [2.5, 2.0, 3.0, 2.0, 2.5][A.STEM_ELEM[chart.dayStem]];
+    if (gA === '인성') raw += 1; else if (gA === '비겁') raw += 0.5; else if (gA === '관성') raw -= 0.5;
+    if (gB === '인성') raw += 0.5;
+  }
+  return { label: raw >= 4 ? '강함' : raw >= 3 ? '보통' : '챙겨 볼 시기', cls: raw >= 4 ? 'strong' : raw >= 3 ? 'normal' : 'care' };
+}
+
+function derive27(chart) {
+  var ds = chart.dayStem;
+  var alias = C.ILJU_60[chart.dayIdx] || '';
+  var parts = alias.split(' — ');
+  return {
+    gGan27: A.tenGod(ds, 3),              // 丁
+    gJi27: A.tenGod(ds, 5),               // 未 본기 己
+    aliasMain: parts[0] || alias,
+    aliasSub: parts[1] || ''
+  };
+}
+
+function secHead(num, title, sub) {
+  return '<div class="sec-head"><span class="sec-num">' + num + '</span><div><h2 class="sec-t">' + title + '</h2>' +
+    (sub ? '<p class="sec-s">' + sub + '</p>' : '') + '</div></div>';
+}
+function bullets(arr) {
+  return '<ul>' + arr.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+}
+
+/* ======================================================================
+   표지 · 관심 주제 · 목차
+   ====================================================================== */
+function renderCover(chart, d, name, topic, months) {
+  var ds = chart.dayStem, de = A.STEM_ELEM[ds];
+  var sm = D.STEM[ds];
+  var st = chart.strength;
+  var nm = name ? esc(name) : '';
+  var title = nm ? '<span>' + nm + '</span>님의 2027 사주 리포트' : '2027 사주 리포트';
+  var sub = nm ? '생년월일시로 풀어낸 나만의 사주 원국과 정미년 흐름' : '이름 없이 풀어낸 나만의 사주 원국과 정미년 흐름';
+  var y27 = C.Y2027[ds];
+
+  var hourTxt = chart.input.hasTime ? two(chart.input.hour) + '시대 (' + hourName(chart.input.hour) + ')' : '시간 모름';
+  var genderTxt = chart.input.gender === 'f' ? '여성' : chart.input.gender === 'm' ? '남성' : '성별 미입력';
+  var boundary = chart.boundary ? '절기 경계 주의 · ' + chart.nearInfo : '절기 경계 아님';
+  var extra = chart.dayAdjusted ? ' · 밤 11시 출생이라 다음 날 일주로 계산' : '';
+
+  var html = '<section class="cover" aria-label="표지">' +
+    '<div class="cover-top"><span class="cover-mark">BETA TEST · v0.9</span><span class="cover-dev">개발자 베타 빌드 · 김대훈</span></div>' +
+    '<h2 class="cover-name">' + title + '</h2>' +
+    '<p class="cover-sub">' + sub + '</p>' +
+    '<div class="cover-badges">' +
+      '<span class="eb"><span class="dot" style="background:var(--' + elName(de) + ')"></span>일간 ' + A.STEMS[ds] + A.ELEM_KO[de] + ' · ' + A.ELEM_KO[de] + '(' + C.ELEM[de].han + ')</span>' +
+      '<span class="eb">' + st.label + ' · ' + esc(st.short) + '</span>' +
+      '<span class="eb">가장 강한 기운 ' + A.ELEM_KO[chart.excessE] + '(' + C.ELEM[chart.excessE].han + ')</span>' +
+    '</div>' +
+    '<p class="cover-kw">“' + esc(sm.kw) + '”</p>' +
+    '<p class="cover-meta">양력 ' + chart.input.y + '.' + two(chart.input.m) + '.' + two(chart.input.d) + ' · ' + hourTxt + ' · ' + genderTxt + ' · ' + esc(boundary) + extra + '</p>' +
+  '</section>';
+
+  // 관심 주제 강조 카드
+  var f = '';
+  if (topic === '연애·인연') {
+    f = '<p class="focus-t">연애·인연 — ' + esc(sm.loveStyle.split('. ')[0]) + '.</p>' +
+        '<p class="focus-b">끌리는 사람: ' + esc(sm.attract) + '</p>' +
+        '<a href="#sec-04">04. 연애·인연운 자세히 보기 →</a>';
+  } else if (topic === '재물·직장') {
+    f = '<p class="focus-t">재물·직장 — ' + esc(sm.moneyIn.split('. ')[0]) + '.</p>' +
+        '<p class="focus-b">새는 구멍: ' + esc(sm.moneyOut.split('. ')[0]) + '</p>' +
+        '<a href="#sec-05">05. 재물·직장운 자세히 보기 →</a>';
+  } else if (topic === '2027년 흐름') {
+    f = '<p class="focus-t">2027 정미년 — ' + esc(y27.kw) + '</p>' +
+        '<p class="focus-b">' + esc(y27.sum.split('. ')[0]) + '.</p>' +
+        '<a href="#sec-06">06. 2027 정미년 자세히 보기 →</a>';
+  } else {
+    f = '<p class="focus-t">종합 — ' + esc(sm.kw) + '</p>' +
+        '<p class="focus-b">기운은 ' + st.label + '이고, 2027년은 ' + esc(y27.kw) + '예요.</p>' +
+        '<a href="#sec-08">08. 솔직 총평 먼저 보기 →</a>';
+  }
+  html += '<div class="focus" role="note"><p class="focus-k">지금 가장 궁금한 주제 · ' + esc(topic) + '</p>' + f + '</div>';
+
+  html += '<nav class="toc" aria-label="리포트 목차">' +
+    [['01', '원국', 'sec-01'], ['02', '오행·신강', 'sec-02'], ['03', '성격·기질', 'sec-03'], ['04', '연애·인연', 'sec-04'],
+     ['05', '재물·직장', 'sec-05'], ['06', '2027 정미년', 'sec-06'], ['07', '대운·큰 흐름', 'sec-07'], ['08', '총평·피드백', 'sec-08']]
+      .map(function (x) { return '<a href="#' + x[2] + '"><b>' + x[0] + '</b>' + x[1] + '</a>'; }).join('') +
+    '</nav>';
+  return html;
+}
+function elName(e) { return ['mok', 'hwa', 'to', 'geum', 'su'][e]; }
+function hourName(h) {
+  var names = ['자시', '축시', '축시', '인시', '인시', '묘시', '묘시', '진시', '진시', '사시', '사시', '오시', '오시', '미시', '미시', '신시', '신시', '유시', '유시', '술시', '술시', '해시', '해시', '자시'];
+  return names[h] || '';
+}
+
+/* ======================================================================
+   01. 나의 사주 원국
+   ====================================================================== */
+function renderS1(chart, d) {
+  var titles = ['년주', '월주', '일주', '시주'];
+  var cells = '';
+  for (var i = 0; i < 4; i++) {
+    var p = chart.pillars[i];
+    if (!p) {
+      cells += '<div class="pcell no-time"><div class="p-title">시주</div><div class="p-han">?</div>' +
+        '<div class="p-ko">시간 모름</div><div class="p-god" style="border-top:0;">시주는<br>계산하지 않아요</div></div>';
+      continue;
+    }
+    var se = A.STEM_ELEM[p.stem], be = A.BRANCH_ELEM[p.branch];
+    var hid = p.hidden.map(function (h) { return A.STEMS[h.stem]; }).join(' · ');
+    cells += '<div class="pcell' + (i === 2 ? ' day' : '') + '">' +
+      '<div class="p-title">' + titles[i] + '</div>' +
+      '<div class="p-han ' + ELCLS[se] + '">' + A.STEMS[p.stem] + '</div>' +
+      '<div class="p-ko">' + A.STEM_KO[p.stem] + ' · ' + A.ELEM_KO[se] + '</div>' +
+      '<div class="p-god">' + p.stemGod + '</div>' +
+      '<div class="p-han ' + ELCLS[be] + '">' + A.BRANCHES[p.branch] + '</div>' +
+      '<div class="p-ko">' + A.BRANCH_KO[p.branch] + ' · ' + A.ELEM_KO[be] + '</div>' +
+      '<div class="p-god">' + p.branchGod + '</div>' +
+      '<div class="p-hidden">' + hid + '</div>' +
+      '<div class="p-stage">12운성 ' + stageOf(chart.dayStem, p.branch) + '</div>' +
+    '</div>';
+  }
+
+  var mt = chart.monthTerm;
+  var termLine = mt ? '월주 기준 절기: ' + mt.name + ' ' + A.fmtDateTime(mt.ms) + ' 입기 이후' : '';
+  var hiddenNote = chart.input.hasTime ? '지장간은 왼쪽부터 여기 → 본기 순서예요.' : '태어난 시간을 몰라 시주를 비워 두고 여섯 글자로 풀었어요. 시간을 넣고 다시 보시면 시주와 대운수까지 계산돼요.';
+
+  var html = '<section class="sec card" id="sec-01">' +
+    secHead('01', '나의 사주 원국 (4주 8자)', '태어난 해·달·날·시간의 천간과 지지, 그리고 그 안에 숨은 기운') +
+    '<div class="pillars" role="table" aria-label="사주 원국 표">' + cells + '</div>' +
+    '<p class="muted" style="margin-top:9px;">' + hiddenNote + '</p>' +
+    '<div class="ilju-line"><strong>일주 ' + A.STEMS[chart.dayStem] + A.BRANCHES[chart.dayBranch] + '</strong> — ' + esc(d.aliasMain) + '. ' + esc(d.aliasSub) + (d.aliasSub && d.aliasSub.slice(-1) !== '.' ? '.' : '') + '</div>' +
+    '<p class="muted" style="margin-top:8px;">' + esc(termLine) + '</p>' +
+    (chart.boundary ? '<p class="muted">태어난 날이 절기 입기일과 하루 안쪽이라 월주 경계가 민감한 자리예요. (' + esc(chart.nearInfo) + ')</p>' : '') +
+    '<details class="acc"><summary>계산 기준과 한계 보기</summary><div class="acc-body"><ul>' +
+      C.CALC_NOTES.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') +
+    '</ul></div></details>' +
+  '</section>';
+  return html;
+}
+
+/* ======================================================================
+   02. 오행 밸런스 & 신강/신약
+   ====================================================================== */
+function renderS2(chart, d) {
+  var wsum = 0;
+  for (var e = 0; e < 5; e++) wsum += chart.weights[e];
+  var maxW = 0;
+  for (e = 0; e < 5; e++) if (chart.weights[e] > maxW) maxW = chart.weights[e];
+
+  var bars = '';
+  for (e = 0; e < 5; e++) {
+    var pct = Math.round(chart.weights[e] / wsum * 100);
+    var w = Math.max(5, Math.round(chart.weights[e] / maxW * 100));
+    bars += '<div class="bar-row"><div class="bar-lb ' + ELCLS[e] + '"><b>' + C.ELEM[e].han + '</b>' + A.ELEM_KO[e] + '</div>' +
+      '<div class="bar-track"><div class="bar-fill ' + ELFILL[e] + '" style="width:' + w + '%"></div></div>' +
+      '<div class="bar-val">' + chart.counts[e] + '개 · ' + pct + '%</div></div>';
+  }
+
+  var over = C.ELEM[chart.excessE], under = C.ELEM[chart.favorE];
+  var habits = under.habits.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('');
+
+  var st = chart.strength;
+  var sd = D.STRENGTH[st.label] || D.STRENGTH['중화'];
+  var items = st.items.map(function (it) {
+    return '<div class="str-item' + (it.ok === false ? ' no' : '') + '"><b>' + it.k + (it.ok === true ? ' ✓' : it.ok === false ? ' ·' : '') + '</b>' + esc(it.txt) + '</div>';
+  }).join('');
+
+  // 십신 그룹
+  var gnames = ['비겁', '식상', '재성', '관성', '인성'];
+  var gsum = 0;
+  gnames.forEach(function (g) { gsum += chart.groups[g]; });
+  var gmax = 0;
+  gnames.forEach(function (g) { if (chart.groups[g] > gmax) gmax = chart.groups[g]; });
+  var gbars = gnames.map(function (g) {
+    var gp = Math.round(chart.groups[g] / gsum * 100);
+    var gw = Math.max(5, Math.round(chart.groups[g] / gmax * 100));
+    return '<div class="bar-row"><div class="bar-lb">' + g + '</div>' +
+      '<div class="bar-track"><div class="bar-fill fill-gold" style="width:' + gw + '%"></div></div>' +
+      '<div class="bar-val">' + gp + '%</div></div>';
+  }).join('');
+
+  var sg = chart.strongGroup, wg = chart.weakGroup;
+  var html = '<section class="sec card" id="sec-02">' +
+    secHead('02', '오행 밸런스 & 신강·신약', '목·화·토·금·수의 무게와 내 기운이 스스로 서는 편인지, 주변을 빌려야 하는 편인지') +
+    '<div class="bars">' + bars + '</div>' +
+    '<p class="muted">개수는 천간·지지 글자 기준, 비율은 지장간 가중치까지 반영한 무게예요.</p>' +
+    '<div class="two" style="margin-top:10px;">' +
+      '<div class="box"><h4>' + esc(over.overTitle) + '</h4><p>' + esc(over.over) + '</p><p class="muted" style="margin-top:6px;">' + esc(over.overCaution) + '</p><p class="muted" style="margin-top:6px;">몸: ' + esc(D.ELEM_BODY[chart.excessE]) + '</p></div>' +
+      '<div class="box"><h4>' + esc(under.underTitle) + '</h4><p>' + esc(under.under) + '</p><p class="muted" style="margin-top:6px;">' + esc(under.underTip) + '</p><ul>' + habits + '</ul></div>' +
+    '</div>' +
+
+    '<h3 class="sub">신강·신약 — 내 기운의 세기</h3>' +
+    '<div class="gauge-label"><b>' + st.label + '</b><span>' + esc(st.short) + ' · 지수 ' + st.score + ' / 100</span></div>' +
+    '<div class="gauge"><div class="gauge-track"><div class="gauge-pin" style="left:' + st.score + '%"></div></div>' +
+    '<div class="gauge-ends"><span>신약 5</span><span>중화 50</span><span>신강 95</span></div></div>' +
+    '<div class="str-items">' + items + '</div>' +
+    '<div class="note-card"><p>' + esc(sd.life) + '</p><p><strong>조언:</strong> ' + esc(sd.advice) + '</p><p><strong>주의:</strong> ' + esc(sd.caution) + '</p></div>' +
+
+    '<h3 class="sub">십신 다섯 기운의 두께</h3>' +
+    '<div class="bars">' + gbars + '</div>' +
+    '<div class="two" style="margin-top:8px;">' +
+      '<div class="box"><h4>가장 두꺼운 기운 · ' + sg + '</h4><p>' + esc(C.GROUP[sg].asset) + '. ' + esc(C.GROUP[sg].work) + '</p></div>' +
+      '<div class="box"><h4>가장 얇은 기운 · ' + wg + '</h4><p>' + esc(C.GROUP[wg].lack) + ' ' + esc(C.GROUP[wg].relation) + '</p></div>' +
+    '</div>' +
+  '</section>';
+  return html;
+}
+
+/* ======================================================================
+   03. 타고난 성격과 기질
+   ====================================================================== */
+function renderS3(chart, d) {
+  var ds = chart.dayStem, mb = chart.monthBranch;
+  var sm = D.STEM[ds], sc = C.SCENE[ds], mo = D.MONTH[mb];
+  var mgod = chart.pillars[1].branchGod;
+  var sg = chart.strongGroup;
+  var dueng = chart.strength.items[0];
+
+  var html = '<section class="sec card" id="sec-03">' +
+    secHead('03', '타고난 성격과 기질', '겉으로 보이는 나와 속마음, 그리고 그 사이에서 반복되는 패턴') +
+    '<div class="two">' +
+      '<div class="box"><h4>겉으로 보이는 나</h4><p>' + esc(sm.out) + '</p></div>' +
+      '<div class="box"><h4>속마음</h4><p>' + esc(sm.in) + '</p></div>' +
+    '</div>' +
+    '<div class="kv" style="margin-top:10px;">' +
+      '<div class="kv-row"><dt>사람을 만날 때</dt><dd>' + esc(sc.meet) + '</dd></div>' +
+      '<div class="kv-row"><dt>메시지를 보낼 때</dt><dd>' + esc(sc.msg) + '</dd></div>' +
+      '<div class="kv-row"><dt>돈을 쓸 때</dt><dd>' + esc(sc.spend) + '</dd></div>' +
+      '<div class="kv-row"><dt>밤에 혼자 있을 때</dt><dd>' + esc(sc.night) + '</dd></div>' +
+    '</div>' +
+
+    '<h3 class="sub">타고난 장점</h3>' + bullets(sm.strength.map(esc)) +
+    '<h3 class="sub">사람 앞에서 지치는 포인트</h3>' + bullets(sm.drain.map(esc)) +
+    '<div class="note-card"><h4>주의할 패턴</h4><p>' + esc(sm.pattern) + '</p></div>' +
+
+    '<h3 class="sub">태어난 계절이 더한 기질 — ' + esc(mo.title) + '</h3>' +
+    '<p>' + esc(mo.body) + '</p>' +
+    '<p><strong>' + esc(D.MONTH_GOD[mgod]) + '</strong></p>' +
+    '<p class="muted">' + esc(dueng.txt) + '.</p>' +
+    '<div class="note-card"><h4>잘 맞는 환경</h4><p>' + esc(mo.env) + '</p></div>' +
+
+    '<h3 class="sub">가장 두꺼운 기운 · ' + sg + '</h3>' +
+    '<div class="note-card"><p><strong>' + esc(C.GROUP[sg].asset) + '</strong> — ' + esc(C.GROUP[sg].work) + '</p>' +
+    '<p>' + esc(C.GROUP[sg].relation) + '</p>' +
+    '<p class="muted">주의: ' + esc(D.GROUP_CAUTION[sg]) + '</p></div>' +
+  '</section>';
+  return html;
+}
+
+/* ======================================================================
+   04. 연애·인연운
+   ====================================================================== */
+function renderS4(chart, d, months) {
+  var ds = chart.dayStem, db = chart.dayBranch;
+  var sm = D.STEM[ds], il = D.BRANCH_ILJI[db];
+  var palaceGod = chart.pillars[2].branchGod;
+  var sg = chart.strongGroup;
+  var love = intensity27(chart, d, 'love');
+
+  var loveMonths = [];
+  months.forEach(function (x) {
+    var ga = A.tgGroup(x.gg), gb = A.tgGroup(x.gb);
+    if (ga === '관성' || gb === '관성' || ga === '재성' || gb === '재성') loveMonths.push(x.m);
+  });
+  var lmTxt = loveMonths.length
+    ? '2027년에는 ' + loveMonths.join('·') + '월에 인연의 기운이 상대적으로 잘 움직여요. 이 달들에 새로운 자리나 사람을 만나는 약속이 생기면 가볍게라도 나가 보세요.'
+    : '2027년은 새로운 인연보다 이미 있는 관계를 다지는 쪽에 기운이 실려요. 억지로 자리를 넓히기보다 가까운 사람과의 시간을 챙겨 보세요.';
+  var relDay = D.REL27[db];
+  var relTxt = '';
+  if (relDay.type === '육합(六合)' || relDay.type === '삼합(三合)') relTxt = '일지와 2027년 未가 ' + relDay.type + '을 이뤄 사람 사이의 인연이 붙기 좋은 해예요.';
+  else if (relDay.type === '충(沖)') relTxt = '일지와 2027년 未가 충(沖)을 이뤄 관계의 흐름이 바뀌기 쉬워요. 큰 결정은 하루 재고 상대와 이야기하세요.';
+  else if (relDay.type === '겹침(伏吟)') relTxt = '일지와 2027년 未가 겹쳐 지난 관계의 기억이 다시 올라오기 쉬워요. 반복되는 장면을 알아채면 같은 선택을 피할 수 있어요.';
+
+  var html = '<section class="sec card" id="sec-04">' +
+    secHead('04', '연애·인연운', '나의 연애 스타일, 끌리는 사람과 지치는 사람, 그리고 반복되는 장면') +
+    '<h3 class="sub">나의 연애 스타일</h3>' +
+    '<p>' + esc(sm.loveStyle) + '</p>' +
+    '<p>' + esc(C.SPOUSE_PALACE[palaceGod] || '') + '</p>' +
+    '<div class="note-card"><h4>' + esc(il.title) + '</h4><p>' + esc(il.body) + '</p><p class="muted">' + esc(il.love) + '</p></div>' +
+
+    '<div class="two" style="margin-top:10px;">' +
+      '<div class="box"><h4>끌리는 사람</h4><p>' + esc(sm.attract) + '</p></div>' +
+      '<div class="box"><h4>피곤해지는 사람</h4><p>' + esc(sm.tired) + '</p></div>' +
+    '</div>' +
+
+    '<h3 class="sub">관계에서 흔히 반복되는 장면</h3>' +
+    '<div class="quote">' + esc(sm.loveScene) + '</div>' +
+    '<h3 class="sub">현실 조언</h3>' +
+    '<p>' + esc(sm.loveAdvice) + '</p>' +
+    '<div class="two" style="margin-top:8px;">' +
+      '<div class="box"><h4>이렇게 해 보세요</h4><p>' + esc(C.LOVE_DO[sg].do) + '</p></div>' +
+      '<div class="box"><h4>이건 조심하세요</h4><p>' + esc(C.LOVE_DO[sg].avoid) + '</p></div>' +
+    '</div>' +
+
+    '<h3 class="sub">2027년 인연의 흐름</h3>' +
+    '<p>2027년 연애운은 <strong>' + love.label + '</strong> 편이에요. ' + esc(lmTxt) + '</p>' +
+    (relTxt ? '<p>' + esc(relTxt) + '</p>' : '') +
+  '</section>';
+  return html;
+}
+
+/* ======================================================================
+   05. 재물·직장운
+   ====================================================================== */
+function renderS5(chart, d) {
+  var ds = chart.dayStem;
+  var sm = D.STEM[ds], sg = chart.strongGroup;
+  var work = intensity27(chart, d, 'work');
+  var money = intensity27(chart, d, 'money');
+
+  var html = '<section class="sec card" id="sec-05">' +
+    secHead('05', '재물·직장운', '돈이 모이는 방식과 새는 구멍, 그리고 어울리는 일의 결') +
+    '<div class="kv">' +
+      '<div class="kv-row"><dt>돈이 모이는 방식</dt><dd>' + esc(sm.moneyIn) + '</dd></div>' +
+      '<div class="kv-row"><dt>새는 구멍</dt><dd>' + esc(sm.moneyOut) + '</dd></div>' +
+      '<div class="kv-row"><dt>어울리는 일의 결</dt><dd>' + esc(sm.workFit) + '</dd></div>' +
+      '<div class="kv-row"><dt>일하는 방식</dt><dd>' + esc(C.GROUP[sg].job) + '</dd></div>' +
+      '<div class="kv-row"><dt>피하면 좋은 환경</dt><dd>' + esc(C.ENV_AVOID[chart.excessE]) + '</dd></div>' +
+    '</div>' +
+
+    '<h3 class="sub">돈을 다루는 습관</h3>' +
+    '<p>' + esc(C.MONEY_HABIT[chart.favorE]) + '</p>' +
+    '<div class="two" style="margin-top:8px;">' +
+      '<div class="box"><h4>이렇게 해 보세요</h4><p>' + esc(C.MONEY_DO[sg].do) + '</p></div>' +
+      '<div class="box"><h4>이건 조심하세요</h4><p>' + esc(C.MONEY_DO[sg].avoid) + '</p></div>' +
+    '</div>' +
+
+    '<h3 class="sub">2026~2027 커리어 판단 기준</h3>' +
+    '<p>' + esc(sm.career) + '</p>' +
+    '<div class="two" style="margin-top:8px;">' +
+      '<div class="box"><h4>2027년 일의 흐름 · ' + work.label + '</h4><p>' + esc(C.TG[d.gGan27].work) + '</p></div>' +
+      '<div class="box"><h4>2027년 돈의 흐름 · ' + money.label + '</h4><p>' + esc(C.TG[d.gGan27].money) + '</p></div>' +
+    '</div>' +
+  '</section>';
+  return html;
+}
+
+/* ======================================================================
+   06. 2027 정미년
+   ====================================================================== */
+function renderS6(chart, d, months) {
+  var ds = chart.dayStem, de = A.STEM_ELEM[ds];
+  var y27 = C.Y2027[ds];
+  var work = intensity27(chart, d, 'work'), money = intensity27(chart, d, 'money');
+  var love = intensity27(chart, d, 'love'), health = intensity27(chart, d, 'health');
+
+  // 2027 未와 내 지지들
+  var relRows = '';
+  var seen = {};
+  chart.pillars.forEach(function (p, i) {
+    if (seen[p.branch] !== undefined) return;
+    seen[p.branch] = 1;
+    var titles = ['년지', '월지', '일지', '시지'];
+    var r = D.REL27[p.branch];
+    relRows += '<div class="kv-row"><dt>' + titles[i] + ' ' + A.BRANCHES[p.branch] + ' · ' + esc(r.type) + '</dt><dd>' + esc(r.text) + '</dd></div>';
+  });
+
+  var qHtml = '';
+  for (var q = 0; q < 4; q++) {
+    var qm = months.slice(q * 3, q * 3 + 3);
+    var best = qm[0], care = qm[0];
+    qm.forEach(function (x) { if (x.score > best.score) best = x; if (x.score < care.score) care = x; });
+    var qd = D.QUARTERS[q];
+    var qtxt = best.m + '월(' + C.TG[best.gg].monthKey + ')에 힘이 가장 실리고, ' + care.m + '월(' + C.TG[care.gg].monthKey + ')은 한 박자 쉬어 갈 달이에요. ' + C.TG[best.gg].do + ' 쪽에 힘을 주세요.';
+    qHtml += '<div class="qcard"><p class="qt">' + qd.label + ' · ' + qd.theme + '</p><h4 class="qh">' + qd.line + '</h4><p>' + esc(qtxt) + '</p></div>';
+  }
+
+  var mHtml = '';
+  months.forEach(function (x) {
+    var ti = tierOf(x.score);
+    var kwMain = C.TG[x.gg].monthKey;
+    var kwBranch = C.TG[x.gb].monthKey;
+    var line = C.TG_MONTH_TIP[x.gg] + (x.gb !== x.gg ? ' 안으로는 ' + kwBranch + '의 기운이 함께 돌아요.' : ' 겉과 속이 같은 결로 흘러요.');
+    var tags = '<span class="mtag">' + kwMain + '</span>' + (x.gb !== x.gg ? '<span class="mtag">' + kwBranch + ' 결</span>' : '');
+    mHtml += '<div class="mrow' + (ti.c === 't-strong' ? ' top' : ti.c === 't-care' ? ' care' : '') + '">' +
+      '<div class="mhead"><span class="mnum">' + x.m + '월</span><span class="mgan">' + A.STEMS[x.mg.stem] + A.BRANCHES[x.mg.branch] + '월</span>' +
+      '<span class="mrange">' + esc(monthRange27(x.m)) + '</span><span class="mtier ' + ti.c + '">' + ti.t + '</span></div>' +
+      '<div class="mbar"><i style="width:' + x.score + '%"></i></div>' +
+      '<p class="mline">' + esc(line) + '</p>' +
+      '<div class="mtags">' + tags + '</div>' +
+    '</div>';
+  });
+
+  var html = '<section class="sec card" id="sec-06">' +
+    secHead('06', '2027 정미년(丁未年) — 한 해의 흐름', '연간 총평, 분기별 흐름, 그리고 1월부터 12월까지 월별 키워드') +
+    '<div class="year-badges">' +
+      '<span class="eb">세운 丁未</span>' +
+      '<span class="eb">천간 丁 · ' + d.gGan27 + '</span>' +
+      '<span class="eb">지지 未 · ' + d.gJi27 + '</span>' +
+      '<span class="eb">일·' + work.label + '</span><span class="eb">돈·' + money.label + '</span>' +
+      '<span class="eb">연애·' + love.label + '</span><span class="eb">건강·' + health.label + '</span>' +
+    '</div>' +
+    '<p style="font-family:var(--serif);font-size:19px;color:var(--gold);font-weight:700;margin-bottom:8px;">' + esc(y27.kw) + '</p>' +
+    '<p>' + esc(y27.sum) + '</p>' +
+    '<p class="muted">' + esc(y27.why) + '</p>' +
+
+    '<h3 class="sub">2027년, 내 사주에 겹치는 자리</h3>' +
+    '<div class="kv">' + relRows + '</div>' +
+
+    '<h3 class="sub">2027년 건강과 컨디션</h3>' +
+    '<p>' + esc(C.HEALTH2027[de].t) + '</p>' +
+    '<div class="two" style="margin-top:8px;">' +
+      '<div class="box"><h4>이렇게 챙겨 보세요</h4><p>' + esc(C.HEALTH2027[de].do) + '</p></div>' +
+      '<div class="box"><h4>이건 조심하세요</h4><p>' + esc(C.HEALTH2027[de].avoid) + '</p></div>' +
+    '</div>' +
+
+    '<h3 class="sub">상·하반기 · 분기별 흐름</h3>' +
+    '<div class="q-grid">' + qHtml + '</div>' +
+
+    '<h3 class="sub">1월~12월 월별 흐름</h3>' +
+    '<p class="muted">막대는 그 달의 기운이 내 사주에 얼마나 힘을 싣는지를 나타낸 눈금이에요. 월 경계는 절기 입기 시각 기준이라 달력 월과 며칠 어긋날 수 있어요.</p>' +
+    '<div class="month-list">' + mHtml + '</div>' +
+  '</section>';
+  return html;
+}
+
+/* ======================================================================
+   07. 지금 시기의 대운·큰 흐름
+   ====================================================================== */
+function renderS7(chart, d) {
+  var ds = chart.dayStem;
+  var dw = chart.daewoon;
+  var html = '<section class="sec card" id="sec-07">' +
+    secHead('07', '지금 시기의 대운·큰 흐름', '10년 단위 큰 방향과, 지금 집중할 1가지 · 내려놓을 1가지');
+
+  var activeGan = d.gGan27;
+  var activeLabel = '2027년 흐름 기준';
+  var dwOk = false;
+
+  if (dw) {
+    if (dw.passed) { activeGan = A.tenGod(ds, dw.current.stem); activeLabel = '지금 대운 기준'; dwOk = true; }
+    html += '<p>대운은 <strong>' + (dw.forward ? '순행' : '역행') + '</strong>이에요. 태어난 날에서 ' + (dw.forward ? '다음' : '이전') + ' 절기까지의 날수를 3일=1년으로 환산해 <strong>만 ' + dw.startYears + '세</strong>에 첫 대운이 들어요.</p>';
+    html += '<div class="dw-list">';
+    dw.decades.forEach(function (dec) {
+      var g = A.tenGod(ds, dec.stem);
+      var gb = A.tenGod(ds, mainHidden(dec.branch));
+      var isCur = dw.passed && dec === dw.current;
+      var y1 = chart.input.y + dec.startAge, y2 = chart.input.y + dec.endAge;
+      html += '<div class="dw-item' + (isCur ? ' cur' : '') + '">' +
+        '<div class="dw-han">' + A.STEMS[dec.stem] + A.BRANCHES[dec.branch] + '</div>' +
+        '<div class="dw-body"><div class="dw-age">만 ' + dec.startAge + '~' + dec.endAge + '세<span>' + y1 + '~' + y2 + '년</span><span class="dw-god">' + g + ' · ' + gb + '</span>' + (isCur ? '<span class="cur-tag">지금</span>' : '') + '</div>' +
+        '<p><strong>' + esc(D.DW_TIP[g].title) + '</strong>' + (isCur ? ' — ' + esc(D.DW_TIP[g].body) : '') + '</p></div>' +
+      '</div>';
+    });
+    html += '</div>';
+    if (!dw.passed) {
+      html += '<p class="muted">아직 첫 대운에 들어서기 전이에요(만 ' + dw.age + '세 · 만 ' + dw.startYears + '세부터 첫 대운). 그 전까지는 해마다 들어오는 세운의 흐름으로 방향을 잡아 보세요.</p>';
+    }
+  } else {
+    html += '<p class="muted">성별을 고르지 않으셔서 대운의 순행·역행과 대운수는 계산하지 않았어요. 성별(여성/남성)을 선택하고 다시 보시면 10년 단위 대운까지 표로 보여 드려요. 대신 해마다 들어오는 2027년 흐름을 기준으로 지금의 방향을 잡아 드릴게요.</p>';
+  }
+
+  var tg = C.TG[activeGan];
+  html += '<h3 class="sub">' + (dwOk ? '지금 대운 · ' + activeGan : activeLabel + ' · ' + activeGan) + '</h3>';
+  if (dwOk) {
+    html += '<div class="note-card"><p><strong>' + esc(D.DW_TIP[activeGan].title) + '</strong></p><p>' + esc(D.DW_TIP[activeGan].body) + '</p></div>';
+  }
+  html += '<div class="focus2">' +
+    '<div class="fcard"><h4>지금 집중할 1가지</h4><p>' + esc(tg.do) + '</p></div>' +
+    '<div class="fcard let"><h4>지금 내려놓을 1가지</h4><p>' + esc(tg.avoid) + '</p></div>' +
+  '</div>';
+
+  // 나이대별 큰 방향
+  var age = dw ? dw.age : (new Date().getFullYear() - chart.input.y);
+  var band = age < 30 ? 0 : age < 40 ? 1 : age < 50 ? 2 : age < 60 ? 3 : 4;
+  html += '<h3 class="sub">나이대별 큰 방향</h3><div class="dw-list">';
+  D.AGES.forEach(function (a, i) {
+    var isNow = i === band;
+    html += '<div class="dw-item' + (isNow ? ' cur' : '') + '"><div class="dw-body"><div class="dw-age">' + a.band + (isNow ? '<span class="cur-tag">지금</span>' : '') + '</div>' +
+      '<p><strong>' + a.title + '</strong> — ' + a.body + '</p></div></div>';
+  });
+  html += '</div></section>';
+  return html;
+}
+
+/* ======================================================================
+   08. 솔직 총평 & 베타 피드백
+   ====================================================================== */
+function renderS8(chart, d) {
+  var ds = chart.dayStem;
+  var sm = D.STEM[ds], st = chart.strength, sg = chart.strongGroup, wg = chart.weakGroup;
+  var y27 = C.Y2027[ds];
+
+  var html = '<section class="sec card" id="sec-08">' +
+    secHead('08', '솔직 총평 & 베타 피드백', '지금까지의 풀이를 한 번에 정리하고, 시험판 의견을 부탁드려요') +
+    '<p class="verdict">' + esc(sm.final) + '</p>' +
+    '<p>타고난 일주는 <strong>' + A.STEMS[chart.dayStem] + A.BRANCHES[chart.dayBranch] + '</strong> — ' + esc(d.aliasMain) + '. ' + esc(d.aliasSub) + (d.aliasSub && d.aliasSub.slice(-1) !== '.' ? '.' : '') + '</p>' +
+    '<p>기운은 <strong>' + st.label + '</strong>(' + esc(st.short) + ')이고, 가장 두꺼운 기운은 <strong>' + sg + '</strong> — ' + esc(C.GROUP[sg].asset) + '. 반대로 가장 얇은 기운은 ' + wg + '라서 ' + esc(C.GROUP[wg].lack) + '</p>' +
+    '<p>다만 ' + esc(sm.pattern) + ' ' + esc(D.GROUP_CAUTION[sg]) + '</p>' +
+    '<p>2027 정미년은 <strong>' + esc(y27.kw) + '</strong> — ' + esc(y27.sum) + '</p>' +
+    '<div class="note-card"><h4>한 가지만 바꿔 본다면</h4><p>' + esc(C.TG[d.gGan27].do) + '. 그리고 ' + esc(C.MONEY_DO[sg].avoid) + ' 쪽은 한 박자 늦춰 보세요.</p></div>' +
+
+    '<div class="beta-box"><h4>' + esc(D.BETA.title) + ' · BETA v0.9</h4>' +
+      '<p>' + esc(D.BETA.lead) + '</p>' +
+      '<p>' + esc(D.BETA.ask) + '</p>' +
+      bullets(D.BETA.items.map(esc)) +
+      '<p>' + esc(D.BETA.tail) + '</p>' +
+    '</div>' +
+  '</section>';
+
+  html += '<p class="legal">' + esc(D.LEGAL) + '</p><p class="foot-mark">솔직사주 · 풀 리포트 BETA v0.9 · 브라우저 안에서만 계산했어요</p>';
+  return html;
+}
+
+/* ======================================================================
+   전체 렌더링
+   ====================================================================== */
+function renderReport(y, m, day, hour, gender, name, topic) {
+  var chart = A.compute(y, m, day, hour, gender);
+  var d = derive27(chart);
+
+  var months = [];
+  for (var mo = 1; mo <= 12; mo++) {
+    var mg = mGZ27(mo);
+    months.push({
+      m: mo, mg: mg,
+      score: monthScore27(chart, mg),
+      gg: A.tenGod(chart.dayStem, mg.stem),
+      gb: A.tenGod(chart.dayStem, mainHidden(mg.branch))
+    });
+  }
+
+  var html = renderCover(chart, d, name, topic, months) +
+    renderS1(chart, d) + renderS2(chart, d) + renderS3(chart, d) +
+    renderS4(chart, d, months) + renderS5(chart, d) + renderS6(chart, d, months) +
+    renderS7(chart, d) + renderS8(chart, d);
+
+  $('result').innerHTML = html;
+  state.last = { y: y, m: m, day: day, hour: hour, gender: gender, name: name, topic: topic };
+}
+
+var state = { topic: '종합', last: null };
+
+/* ---------- 폼 ---------- */
+function init() {
+  var yearSel = $('year'), monthSel = $('month'), daySel = $('day'), hourSel = $('hour'), genderSel = $('gender'), errEl = $('err');
+
+  function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
+  yearSel.appendChild(opt('', '연도'));
+  for (var y = 2024; y >= 1930; y--) yearSel.appendChild(opt(String(y), y + '년'));
+  monthSel.appendChild(opt('', '월'));
+  for (var m = 1; m <= 12; m++) monthSel.appendChild(opt(String(m), m + '월'));
+
+  function daysInMonth(yy, mm) {
+    if (!mm) return 31;
+    if (mm === 2) return ((yy % 4 === 0 && yy % 100 !== 0) || yy % 400 === 0) ? 29 : 28;
+    return [4, 6, 9, 11].indexOf(mm) >= 0 ? 30 : 31;
+  }
+  function fillDays() {
+    var yy = parseInt(yearSel.value, 10) || 2000, mm = parseInt(monthSel.value, 10) || 0, keep = daySel.value;
+    var max = daysInMonth(yy, mm);
+    daySel.innerHTML = '';
+    daySel.appendChild(opt('', '일'));
+    for (var dd = 1; dd <= max; dd++) daySel.appendChild(opt(String(dd), dd + '일'));
+    if (keep && parseInt(keep, 10) <= max) daySel.value = keep;
+  }
+  fillDays();
+  yearSel.addEventListener('change', fillDays);
+  monthSel.addEventListener('change', fillDays);
+
+  hourSel.appendChild(opt('', '모름 (기본)'));
+  var hl = ['자시', '축시', '축시', '인시', '인시', '묘시', '묘시', '진시', '진시', '사시', '사시', '오시', '오시', '미시', '미시', '신시', '신시', '유시', '유시', '술시', '술시', '해시', '해시', '자시'];
+  for (var h = 0; h <= 23; h++) hourSel.appendChild(opt(String(h), (h < 10 ? '0' : '') + h + '시대 (' + hl[h] + ')'));
+
+  // 주제 칩
+  var chipWrap = $('topics');
+  D.TOPICS.forEach(function (tp) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (tp.key === state.topic ? ' on' : '');
+    b.setAttribute('data-topic', tp.key);
+    b.textContent = tp.label;
+    b.addEventListener('click', function () {
+      state.topic = tp.key;
+      Array.prototype.forEach.call(chipWrap.querySelectorAll('.chip'), function (c) {
+        c.classList.toggle('on', c.getAttribute('data-topic') === tp.key);
+      });
+      if (state.last) {
+        var L = state.last;
+        L.topic = state.topic;
+        try { renderReport(L.y, L.m, L.day, L.hour, L.gender, L.name, L.topic); } catch (e) { showErr(e); }
+      }
+    });
+    chipWrap.appendChild(b);
+  });
+
+  function showErr(e) {
+    errEl.textContent = '결과를 그리는 중 문제가 생겼어요: ' + (e && e.message ? e.message : e);
+    errEl.classList.add('show');
+    if (window.console && console.error) console.error(e);
+  }
+
+  $('go').addEventListener('click', function () {
+    var yv = parseInt(yearSel.value, 10), mv = parseInt(monthSel.value, 10), dv = parseInt(daySel.value, 10);
+    if (!yv || !mv || !dv) { errEl.textContent = '양력 연·월·일을 모두 골라 주세요.'; errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+    var hv = hourSel.value === '' ? null : parseInt(hourSel.value, 10);
+    var gv = genderSel.value === '' ? null : genderSel.value;
+    var nm = ($('name').value || '').trim().slice(0, 12);
+    try {
+      renderReport(yv, mv, dv, hv, gv, nm, state.topic);
+      var res = $('result');
+      if (res && res.scrollIntoView) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { showErr(e); }
+  });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+
+</script>
+</body>
+</html>
