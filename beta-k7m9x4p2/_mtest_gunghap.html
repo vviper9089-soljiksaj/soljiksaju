@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>mobile layout test (gunghap)</title>
+<style>
+  body{margin:0;background:#222;color:#eee;font-family:monospace;font-size:11px;}
+  #frame{width:390px;height:844px;border:2px solid #f00;display:block;}
+  pre{font-size:11px;white-space:pre-wrap;padding:6px;margin:0;}
+</style>
+</head>
+<body>
+<iframe id="frame" src="./?m=gunghap"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var ifr = document.getElementById('frame');
+  var out = document.getElementById('out');
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function setv(d, id, v) { var el = d.getElementById(id); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function measure(d, rootSel) {
+    var de = d.documentElement, vw = de.clientWidth, root = d.querySelector(rootSel), over = [];
+    if (root) root.querySelectorAll('*').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)) over.push({ tag: el.tagName, cls: String(el.className).slice(0, 24), l: Math.round(r.left), r: Math.round(r.right) });
+    });
+    return { vw: vw, scrollW: de.scrollWidth, bodyScrollW: d.body.scrollWidth, overCount: over.length, over: over.slice(0, 6) };
+  }
+  ifr.addEventListener('load', async function () {
+    try {
+      var w = ifr.contentWindow, d = ifr.contentDocument;
+      await sleep(500);
+      var errs = [];
+      w.addEventListener('error', function (e) { errs.push(String(e.message)); });
+      var R = {};
+
+      // 1) tab to gunghap
+      d.getElementById('tab-gunghap').click();
+      await sleep(200);
+      R.tab1 = { personalHidden: d.getElementById('panel-personal').hidden, gunghapHidden: d.getElementById('panel-gunghap').hidden, relChips: d.querySelectorAll('#relchips .chip').length };
+
+      // 2) case A: couple, 1994-08-30(m) x 1995-03-15(f), names
+      d.getElementById('gA-name').value = '민지';
+      setv(d, 'gA-year', '1994'); setv(d, 'gA-month', '8'); setv(d, 'gA-day', '30'); setv(d, 'gA-hour', ''); setv(d, 'gA-gender', 'm');
+      d.getElementById('gB-name').value = '준호';
+      setv(d, 'gB-year', '1995'); setv(d, 'gB-month', '3'); setv(d, 'gB-day', '15'); setv(d, 'gB-hour', ''); setv(d, 'gB-gender', 'f');
+      d.getElementById('g-go').click();
+      await sleep(500);
+      var m1 = measure(d, '#result2');
+      var t1 = d.getElementById('result2').innerText;
+      R.case1 = { err: d.getElementById('g-err').textContent, secs: d.querySelectorAll('#result2 section.sec').length, len: t1.length,
+        undef: t1.indexOf('undefined') >= 0, nan: t1.indexOf('NaN') >= 0, legal: (t1.match(/오락·참고용/g) || []).length,
+        overlow: m1, coverName: (d.querySelector('#result2 .cover-name') || {}).textContent,
+        docH: d.documentElement.scrollHeight };
+      // section overflow details
+      R.case1.secOver = {};
+      ['g-sec-01', 'g-sec-02', 'g-sec-03', 'g-sec-04', 'g-sec-05'].forEach(function (id) {
+        var el = d.getElementById(id); if (!el) { R.case1.secOver[id] = 'MISSING'; return; }
+        var b = el.getBoundingClientRect();
+        R.case1.secOver[id] = { h: Math.round(b.height), w: Math.round(b.width) };
+      });
+      R.case1.chartW = Math.round(d.querySelector('#result2 .gh-chart').getBoundingClientRect().width);
+      R.case1.pillarsCols = getComputedStyle(d.querySelector('#result2 .gh-chart .pillars')).gridTemplateColumns;
+      R.case1.pairCols = getComputedStyle(d.querySelector('#result2 .gh-charts')).gridTemplateColumns;
+
+      // 3) personal regression at mobile
+      d.getElementById('tab-personal').click();
+      await sleep(200);
+      d.getElementById('name').value = '은채';
+      setv(d, 'year', '1995'); setv(d, 'month', '3'); setv(d, 'day', '15'); setv(d, 'hour', '14'); setv(d, 'gender', 'f');
+      d.getElementById('go').click();
+      await sleep(500);
+      var m2 = measure(d, '#result');
+      var t2 = d.getElementById('result').innerText;
+      R.case2 = { err: d.getElementById('err').textContent, secs: d.querySelectorAll('#result section.sec').length, len: t2.length, legal: (t2.match(/오락·참고용/g) || []).length, overlow: m2, coverName: (d.querySelector('#result .cover-name') || {}).textContent };
+
+      // 4) back to gunghap, friend chip + empty names + B hour 14
+      d.getElementById('tab-gunghap').click();
+      await sleep(150);
+      var chips = d.querySelectorAll('#relchips .chip');
+      for (var i = 0; i < chips.length; i++) if (chips[i].textContent === '친구·지인') chips[i].click();
+      await sleep(200);
+      d.getElementById('gA-name').value = '';
+      d.getElementById('gB-name').value = '';
+      setv(d, 'gB-hour', '14');
+      d.getElementById('g-go').click();
+      await sleep(500);
+      var m3 = measure(d, '#result2');
+      var t3 = d.getElementById('result2').innerText;
+      R.case3 = { err: d.getElementById('g-err').textContent, secs: d.querySelectorAll('#result2 section.sec').length, overlow: m3,
+        coverName: (d.querySelector('#result2 .cover-name') || {}).textContent,
+        badge: (d.querySelector('#result2 .cover-badges .eb') || {}).textContent,
+        hasFriendTone: t3.indexOf('친구·지인으로 오래 갈 때') >= 0,
+        hasAB: t3.indexOf('A님 × B님') >= 0 || (R.coverName && true) };
+
+      // 5) work chip quick check
+      for (var j = 0; j < chips.length; j++) if (chips[j].textContent === '일·동료') chips[j].click();
+      await sleep(200);
+      var t4 = d.getElementById('result2').innerText;
+      R.case4 = { workTone: t4.indexOf('일·동료로 함께할 때') >= 0, blurHasProject: t4.indexOf('프로젝트 일정') >= 0 || t4.indexOf('업무 분장 회의') >= 0 };
+
+      R.errors = errs;
+      window.__result = R;
+      out.textContent = JSON.stringify(R, null, 1);
+    } catch (e) {
+      window.__result = { error: String(e && e.stack || e) };
+      out.textContent = 'ERROR ' + e;
+    }
+  });
+})();
+</script>
+</body>
+</html>
