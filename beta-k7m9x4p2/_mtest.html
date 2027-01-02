@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>layout test</title>
+<style>
+  body{margin:0;background:#222;color:#eee;font-family:monospace;}
+  #frame{width:390px;height:844px;border:2px solid #f00;display:block;}
+  pre{font-size:11px;white-space:pre-wrap;padding:6px;margin:0;}
+</style>
+</head>
+<body>
+<iframe id="frame" src="./"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var ifr = document.getElementById('frame');
+  var out = document.getElementById('out');
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function setv(d, id, v) { var el = d.getElementById(id); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
+  async function runCase(d, w, errs, name, y, m, day, hour, gender, topic) {
+    d.getElementById('name').value = name;
+    setv(d, 'year', y); setv(d, 'month', m); setv(d, 'day', day); setv(d, 'hour', hour); setv(d, 'gender', gender);
+    var chip = d.querySelector('.chip[data-topic="' + topic + '"]'); if (chip) chip.click();
+    d.getElementById('go').click();
+    await sleep(500);
+    var de = d.documentElement, vw = de.clientWidth;
+    var over = [];
+    d.querySelectorAll('#result *').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)) over.push({ tag: el.tagName, cls: String(el.className).slice(0, 24), left: Math.round(r.left), right: Math.round(r.right), txt: (el.textContent || '').trim().slice(0, 16) });
+    });
+    var hidden = 0, total = 0;
+    d.querySelectorAll('#result section.sec').forEach(function (s) { total++; if (s.getBoundingClientRect().height < 40) hidden++; });
+    return { name: name, vw: vw, scrollW: de.scrollWidth, bodyScrollW: d.body.scrollWidth, secs: total, emptySecs: hidden, errs: errs.slice(), errText: d.getElementById('err').textContent, overCount: over.length, over: over.slice(0, 8), cover: d.querySelector('.cover-name') ? d.querySelector('.cover-name').textContent : null, pillars: d.querySelector('.pillars') ? getComputedStyle(d.querySelector('.pillars')).gridTemplateColumns : null };
+  }
+  ifr.addEventListener('load', async function () {
+    try {
+      var w = ifr.contentWindow, d = ifr.contentDocument;
+      await sleep(400);
+      var errs = [];
+      w.addEventListener('error', function (e) { errs.push(String(e.message)); });
+      var res = [];
+      res.push(await runCase(d, w, errs, '은채', '1995', '3', '15', '14', 'f', '연애·인연'));
+      res.push(await runCase(d, w, errs, '', '1994', '8', '30', '', '', '2027년 흐름'));
+      res.push(await runCase(d, w, errs, '테스트', '1994', '8', '30', '23', 'm', '재물·직장'));
+      window.__result = res;
+      out.textContent = JSON.stringify(res, null, 1);
+    } catch (e) {
+      window.__result = { error: String(e && e.stack || e) };
+      out.textContent = 'ERROR ' + e;
+    }
+  });
+})();
+</script>
+</body>
+</html>
