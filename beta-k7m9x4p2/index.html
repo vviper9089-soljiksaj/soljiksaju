@@ -2131,7 +2131,7 @@ function renderS2(chart, d) {
     '<div class="bars">' + gbars + '</div>' +
     '<div class="two" style="margin-top:8px;">' +
       '<div class="box"><h4>가장 두꺼운 기운 · ' + sg + '</h4><p>' + esc(C.GROUP[sg].work) + '</p><p class="muted" style="margin-top:6px;">강점: ' + esc(C.GROUP[sg].asset) + '</p></div>' +
-      '<div class="box"><h4>가장 얇은 기운 · ' + wg + '</h4><p>' + esc(C.GROUP[wg].lack) + '</p><p class="muted" style="margin-top:6px;">관계에서는 ' + esc(C.GROUP[wg].relation) + '</p></div>' +
+      '<div class="box"><h4>가장 얇은 기운 · ' + wg + '</h4><p>' + esc(C.GROUP[wg].lack) + '</p><p class="muted" style="margin-top:6px;">' + esc(C.GROUP[wg].relation) + '</p></div>' +
     '</div>' +
   '</section>';
   return html;
@@ -2299,7 +2299,7 @@ function renderS6(chart, d, months) {
     var best = qm[0], care = qm[0];
     qm.forEach(function (x) { if (x.score > best.score) best = x; if (x.score < care.score) care = x; });
     var qd = D.QUARTERS[q];
-    var qtxt = best.m + '월(' + C.TG[best.gg].monthKey + ')에 힘이 가장 실리고, ' + care.m + '월(' + C.TG[care.gg].monthKey + ')은 한 박자 쉬어 갈 만해요. 이 분기는 ‘' + C.TG[best.gg].do + '’에 힘을 주세요.';
+    var qtxt = best.m + '월(' + tierOf(best.score).t + ')이 이 분기에서 가장 낫고, ' + care.m + '월(' + tierOf(care.score).t + ')은 상대적으로 잠잠해요. 이 분기는 ‘' + C.TG[best.gg].do + '’에 힘을 주세요.';
     qHtml += '<div class="qcard"><p class="qt">' + qd.label + ' · ' + qd.theme + '</p><h4 class="qh">' + qd.line + '</h4><p>' + esc(qtxt) + '</p></div>';
   }
 
